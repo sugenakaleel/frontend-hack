@@ -1,0 +1,7 @@
+{
+  "name": "masari-live-audio",
+  "version": "1.0.0",
+  "description": "Full-duplex 16kHz/24kHz PCM16 voice communication engine with hardware AEC for Masari Gemini Live",
+  "main": "index.ts",
+  "types": "index.ts"
+}

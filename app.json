@@ -1,0 +1,131 @@
+{
+  "expo": {
+    "name": "Masari",
+    "slug": "masari",
+    "version": "0.1.0",
+    "scheme": [
+      "masari",
+      "ae.masari.mobile",
+      "com.googleusercontent.apps.761757836184-561u5ilc0ni4134g4f219j7thqi30cfp",
+      "com.googleusercontent.apps.761757836184-4unah6hchnpqot83gp0vlqllr0qi7rm0"
+    ],
+    "platforms": [
+      "ios",
+      "android"
+    ],
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ae.masari.mobile",
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true,
+        "NSMicrophoneUsageDescription": "Masari uses your microphone for live voice conversations with your AI career onboarding and profile advisor.",
+        "NSCameraUsageDescription": "Masari uses your camera only when you choose to take a profile photo.",
+        "CFBundleURLTypes": [
+          {
+            "CFBundleURLSchemes": [
+              "masari",
+              "ae.masari.mobile",
+              "com.googleusercontent.apps.761757836184-4unah6hchnpqot83gp0vlqllr0qi7rm0"
+            ]
+          }
+        ]
+      }
+    },
+    "android": {
+      "package": "ae.masari.mobile",
+      "versionCode": 1,
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.CAMERA"
+      ],
+      "softwareKeyboardLayoutMode": "pan",
+      "adaptiveIcon": {
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/icon.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "extra": {
+      "supportsRTL": true
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/Mascot_logo_isolated_on_background_ba9d9731.png",
+          "imageWidth": 140,
+          "resizeMode": "contain",
+          "backgroundColor": "#FFFFFF",
+          "dark": {
+            "image": "./assets/Mascot_logo_isolated_on_background_ba9d9731.png",
+            "backgroundColor": "#FFFFFF"
+          }
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": [
+              "en",
+              "ar"
+            ],
+            "android": [
+              "en",
+              "ar"
+            ]
+          }
+        }
+      ],
+      "expo-notifications",
+      "expo-document-picker",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Masari uses your camera only when you choose to take a profile photo.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Masari uses your camera only when you choose to take a profile photo.",
+          "photosPermission": "Masari accesses a selected photo only when you choose one for your profile."
+        }
+      ],
+      "expo-video",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./node_modules/@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf",
+            "./node_modules/@expo-google-fonts/inter/500Medium/Inter_500Medium.ttf",
+            "./node_modules/@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf",
+            "./node_modules/@expo-google-fonts/inter/700Bold/Inter_700Bold.ttf"
+          ]
+        }
+      ],
+      "expo-web-browser",
+      "./plugins/withWindowsCmakePathFix",
+      "./plugins/withUnsignedRelease",
+      "./plugins/withExpoCameraRotationFix",
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.761757836184-4unah6hchnpqot83gp0vlqllr0qi7rm0"
+        }
+      ],
+      "expo-sharing"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

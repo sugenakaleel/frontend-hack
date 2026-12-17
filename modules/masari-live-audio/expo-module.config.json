@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["MasariLiveAudioModule"]
+  },
+  "android": {
+    "modules": ["ae.masari.liveaudio.MasariLiveAudioModule"]
+  }
+}

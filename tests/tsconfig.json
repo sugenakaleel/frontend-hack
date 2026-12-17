@@ -1,0 +1,14 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "./**/*.ts",
+    "../expo-env.d.ts",
+    "../types/**/*.d.ts"
+  ],
+  "exclude": []
+}
