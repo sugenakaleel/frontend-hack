@@ -29,6 +29,7 @@ export type AuthErrorMessageKey =
   | 'auth.configMissingError'
   | 'auth.invalidRedirectError'
   | 'auth.customSchemeDisabledError'
+  | 'auth.googleClientMismatchError'
   | 'auth.googleOAuthError'
   | 'auth.firebaseAuthError'
   | 'auth.invalidOrExpiredTokenError'

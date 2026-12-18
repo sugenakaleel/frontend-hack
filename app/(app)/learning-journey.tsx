@@ -158,7 +158,8 @@ function JourneyDetail({
   const params = useLocalSearchParams<{tab?: string; topic?: string; prompt?: string}>();
   const [tab, setTab] = useState<'curriculum'|'chat'|'studio'>(params.tab === 'chat' || params.tab === 'studio' ? params.tab : 'curriculum');
   const [panel, setPanel] = useState<'week'|'curriculum'|'activity'>('curriculum');
-  const [topicScope, setTopicScope] = useState(params.topic);
+  const [topicScope, setTopicScope] = useState(params.tab === 'chat' ? params.topic : undefined);
+  const [studioTopic, setStudioTopic] = useState(params.tab === 'studio' ? params.topic : undefined);
   const ar = locale.language === 'ar';
   const router = useRouter();
   const copy = useLearningCopy();
@@ -250,16 +251,16 @@ function JourneyDetail({
             ),
           ].join(' · ')}
         </AppText>
-        {next && <PrimaryButton icon="book-outline" label={`${copy[next.action]} ? ${next.topic.title}`} onPress={() => router.push(lessonRoute(id,next.topic.id))} />}
+        {next && <PrimaryButton icon="book-outline" label={`${copy[next.action]}: ${next.topic.title}`} onPress={() => router.push(lessonRoute(id,next.topic.id))} />}
       </View>
       <View style={{ flexDirection: locale.rowDirection, gap: 8, flexWrap: 'wrap' }}>
-        {(['curriculum','chat','studio'] as const).map((v, i) => <FilterChip key={v} selected={tab === v} label={[t('study.curriculum'), ar ? 'المحادثة' : 'Chat', ar ? 'الاستوديو' : 'Studio'][i]!} onPress={() => setTab(v)} />)}
+        {(['curriculum','chat','studio'] as const).map((v, i) => <FilterChip key={v} selected={tab === v} label={[t('study.curriculum'), ar ? 'المحادثة' : 'Chat', ar ? 'الاستوديو' : 'Studio'][i]!} onPress={() => { if (v === 'studio') setStudioTopic(undefined); setTab(v); }} />)}
       </View>
       {tab === 'chat' && (j.curriculum ? <>
         {topicScope && <SecondaryButton compact label={ar ? 'محادثة الدورة كاملة' : 'Switch to whole course'} onPress={() => setTopicScope(undefined)} />}
         <CourseChat owner={owner} jid={id} topicId={topicScope} initialPrompt={params.prompt} />
       </> : <AppText muted>{t('study.preparing')}</AppText>)}
-      {tab === 'studio' && <CourseStudio owner={owner} journey={j} initialTopic={topicScope} />}
+      {tab === 'studio' && <CourseStudio owner={owner} journey={j} initialTopic={studioTopic} />}
       {tab === 'curriculum' && <>
       <View style={{ flexDirection: locale.rowDirection, gap: 8, flexWrap:'wrap' }}>
         {(['curriculum','week','activity'] as const).map((v,i)=><FilterChip key={v} selected={panel===v} label={[ar ? 'الوحدات' : 'Modules',t('study.currentWeek'),t('study.history')][i]!} onPress={()=>setPanel(v)}/>)}

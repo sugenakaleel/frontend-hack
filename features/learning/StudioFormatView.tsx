@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, type TextStyle } from 'react-native';
+import { Image, View, type TextStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { AppText, SecondaryButton } from '@/components/ui';
@@ -63,6 +63,7 @@ function AudioOverview({ chapters, language, direction }: { chapters: Chapter[];
     {chapters.map((c, i) => <View key={i} style={{ gap: 8 }}>
       <AppText accessibilityRole="header" weight="700" style={direction}>{text(c.title)}</AppText>
       <SecondaryButton compact label={active === i ? t('study.studioMedia.stop') : t('study.studioMedia.play')} onPress={() => active === i ? stop() : void play(i)} />
+      {!!c.takeaway && <AppText weight="600" style={direction}>{text(c.takeaway)}</AppText>}
       <AppText selectable style={direction}>{lines(c.transcript).join('\n\n')}</AppText>
     </View>)}
   </View>;
@@ -75,9 +76,30 @@ export function StudioFormatView({ item }: { item: Material }) {
   const language = text(item.content.language);
   const rtl = language === 'ar';
   const direction: TextStyle = { writingDirection: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left' };
+  const [panelIndex, setPanelIndex] = useState(0);
+  const [focusChapter, setFocusChapter] = useState<number | null>(null);
+  const panels = rows(item.content.panels);
+  const illustration = text(item.content.illustration);
+  if (item.kind === 'comic' && illustration.startsWith('data:image/jpeg;base64,') && panels.length) {
+    const index = Math.min(panelIndex, panels.length - 1);
+    const panel = panels[index]!;
+    return <View style={{ gap: 12 }}>
+      <AppText variant="heading" accessibilityRole="header" style={direction}>{text(item.content.title)}</AppText>
+      <AppText selectable style={direction}>{text(item.content.synopsis)}</AppText>
+      <Image source={{uri: illustration}} resizeMode="contain" accessible accessibilityLabel={panels.map(p => text(p.shot)).join('\n')} style={{width:'100%', aspectRatio:item.content.aspect_ratio === '16:9' ? 16/9 : 9/16}} />
+      <AppText accessibilityLiveRegion="polite" weight="700">{t('study.studioMedia.panel')} {index + 1} / {panels.length}</AppText>
+      <AppText selectable style={direction}>{text(panel.caption)}</AppText><AppText muted style={direction}>{text(panel.shot)}</AppText>
+      <View style={{flexDirection:rtl?'row-reverse':'row',gap:8}}><SecondaryButton compact disabled={!index} label={rtl?'السابق':'Previous panel'} onPress={() => setPanelIndex(index - 1)} /><SecondaryButton compact disabled={index === panels.length - 1} label={rtl?'التالي':'Next panel'} onPress={() => setPanelIndex(index + 1)} /></View>
+    </View>;
+  }
   if (!chapters.length) return <AppText muted>{t('study.showcase.empty')}</AppText>;
   if (item.kind === 'audio_overview') return <AudioOverview chapters={chapters} language={language} direction={direction} />;
-  return <View style={{ gap: 20 }}>{chapters.map((chapter, i) => <View key={i} style={{ gap: 10 }}>
+  return <View style={{ gap: 20 }}>
+    {item.kind === 'infographic' && chapters.length > 1 && <View style={{gap:8}}>
+      <SecondaryButton compact label={focusChapter === null ? (rtl?'عرض فصل واحد':'Focus on one chapter') : (rtl?'عرض جميع الفصول':'Show all chapters')} onPress={() => setFocusChapter(focusChapter === null ? 0 : null)} />
+      {focusChapter !== null && <View style={{flexDirection:rtl?'row-reverse':'row',gap:8}}><SecondaryButton compact disabled={!focusChapter} label={rtl?'السابق':'Previous'} onPress={() => setFocusChapter(focusChapter-1)} /><SecondaryButton compact disabled={focusChapter >= chapters.length-1} label={rtl?'التالي':'Next'} onPress={() => setFocusChapter(focusChapter+1)} /></View>}
+    </View>}
+    {chapters.map((chapter, i) => focusChapter !== null && focusChapter !== i ? null : <View key={i} style={{ gap: 10 }}>
     <AppText accessibilityRole="header" variant="subtitle" weight="700" style={direction}>{text(chapter.title)}</AppText>
     {item.kind === 'infographic' ? <>
       <AppText selectable style={direction}>{text(chapter.overview)}</AppText>
@@ -94,6 +116,7 @@ export function StudioFormatView({ item }: { item: Material }) {
           </View>
         </View>;
       })}
+      {!!chapter.checkpoint && <View style={{borderLeftWidth:4,borderColor:colors.accent,padding:12,gap:4}}><AppText weight="700">{rtl ? 'تحقّق من فهمك' : 'Check your understanding'}</AppText><AppText selectable style={direction}>{text(chapter.checkpoint)}</AppText></View>}
     </> : rows(chapter.panels).map((panel, j) => <View key={j} style={{ borderWidth: 2, borderColor: colors.textPrimary, backgroundColor: colors.surfaceMuted, borderRadius: 10, padding: 12, gap: 10 }}>
       <AppText variant="caption" weight="700">{t('study.studioMedia.panel')} {j + 1}</AppText>
       <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: rtl ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-around' }}>

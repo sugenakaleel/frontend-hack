@@ -16,7 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { StudentProfilePane } from '@/app/(app)/profile';
 import { WorkspaceTab } from '@/components/ui/WorkspaceTab';
-import { selectHomeOpportunityFeed } from '@/features/home/opportunityFeed';
+import { applicationLinkFor, selectHomeOpportunityFeed } from '@/features/home/opportunityFeed';
 import { LearningTabExperience } from '@/features/learning/LearningTabExperience';
 import { WorkspaceHeader, WorkspaceNavigation } from '@/features/home/WorkspaceNavigation';
 import {
@@ -53,6 +53,7 @@ import type { MasariStudentProfile } from '@/types/onboarding';
 type ExploreCategoryKey =
   | 'all'
   | 'saved'
+  | 'specialist'
   | 'internship'
   | 'scholarship'
   | 'graduate'
@@ -202,7 +203,10 @@ export function AuthenticatedHomeExperience(): React.JSX.Element {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setCategoryFilter] =
     useState<ExploreCategoryKey>('all');
-  const categoryFilter = exploreSavedOnly ? 'saved' : selectedCategory === 'saved' ? 'all' : selectedCategory;
+  const research = useStudentWorkspaceStore((s) => s.research);
+  const ownerUid = useStudentWorkspaceStore((s) => s.ownerUid);
+  const researchAvailable = Boolean(userUid && ownerUid === userUid && research.items.length);
+  const categoryFilter = exploreSavedOnly ? 'saved' : selectedCategory === 'saved' || (selectedCategory === 'specialist' && !researchAvailable) ? 'all' : selectedCategory;
 
   const handleSelectExploreFilter = useCallback(
     (key: ExploreCategoryKey) => {
@@ -213,8 +217,10 @@ export function AuthenticatedHomeExperience(): React.JSX.Element {
   );
 
   const [notifModalOpen, setNotifModalOpen] = useState(false);
-  const [selectedOpportunity, setSelectedOpportunity] =
-    useState<VerifiedOpportunityItem | null>(null);
+  const [regularSelection, setSelectedOpportunity] = useState<VerifiedOpportunityItem | null>(null);
+  const [researchSelection, setResearchSelection] = useState<VerifiedOpportunityItem | null>(null);
+  const selectedOpportunity = regularSelection || (researchAvailable && researchSelection && research.items.includes(researchSelection) ? researchSelection : null);
+  const closeOpportunity = () => { setSelectedOpportunity(null); setResearchSelection(null); };
   const [selectedLearningTrack, setSelectedLearningTrack] =
     useState<StudentLearningPathItem | null>(null);
   const [selectedVerifiedCourse, setSelectedVerifiedCourse] =
@@ -246,10 +252,11 @@ export function AuthenticatedHomeExperience(): React.JSX.Element {
     const sourceList: readonly VerifiedOpportunityItem[] =
       categoryFilter === 'saved'
         ? savedOpportunities.map((rec) => rec.opportunity)
-        : recommendedOpportunities;
+        : categoryFilter === 'specialist' ? research.items : recommendedOpportunities;
 
+    if (!userUid || ownerUid !== userUid) return [];
     return sourceList.filter((item) => {
-      if (categoryFilter !== 'all' && categoryFilter !== 'saved') {
+      if (categoryFilter !== 'all' && categoryFilter !== 'saved' && categoryFilter !== 'specialist') {
         const cat = `${item.category || ''} ${item.record_type || ''}`.toLowerCase();
         if (categoryFilter === 'competition' ? !/hackathon|mlh_event|competition/.test(cat) : !cat.includes(categoryFilter)) {
           return false;
@@ -272,7 +279,7 @@ export function AuthenticatedHomeExperience(): React.JSX.Element {
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [categoryFilter, recommendedOpportunities, savedOpportunities, searchQuery]);
+  }, [categoryFilter, recommendedOpportunities, research.items, savedOpportunities, searchQuery, userUid, ownerUid]);
 
   const nextCareerSteps = useMemo<readonly CareerNextStepItem[]>(() => {
     const steps: CareerNextStepItem[] = [];
@@ -481,11 +488,9 @@ export function AuthenticatedHomeExperience(): React.JSX.Element {
   const selectedOppSaved = selectedOpportunity
     ? savedIdSet.has(selectedOpportunity.id)
     : false;
-  const selectedOppTargetUrl =
-    selectedOpportunity?.application_url ||
-    selectedOpportunity?.official_url ||
-    selectedOpportunity?.url ||
-    '';
+  const applicationLink = applicationLinkFor(selectedOpportunity);
+  const selectedOppTargetUrl = [applicationLink, selectedOpportunity?.official_url, selectedOpportunity?.source_url, selectedOpportunity?.url]
+    .find((url) => url && /^https:\/\//i.test(url));
 
   return (
     <SafeAreaView
@@ -955,6 +960,33 @@ export function AuthenticatedHomeExperience(): React.JSX.Element {
                   </View>
                 </View>
 
+                <View style={styles.researchPanel}>
+                  <AppText variant="body" weight="700" accessibilityRole="header" style={{ textAlign: locale.textAlignStart }}>
+                    {t('home.researchTitle')}
+                  </AppText>
+                  <AppText variant="bodySmall" muted style={{ textAlign: locale.textAlignStart }}>
+                    {t('home.researchDescription')}
+                  </AppText>
+                  <PrimaryButton compact icon="compass-outline" label={t('home.researchAction')}
+                    loading={research.status === 'loading' && ownerUid === userUid}
+                    disabled={!userUid || ownerUid !== userUid || refreshing}
+                    onPress={() => {
+                      if (!userUid) return;
+                      handleSelectExploreFilter('specialist');
+                      setSearchQuery('');
+                      void useStudentWorkspaceStore.getState().runResearch(userUid);
+                    }} />
+                  {ownerUid === userUid && research.status !== 'idle' && (
+                    <AppText variant="caption" accessibilityLiveRegion="polite" style={{ textAlign: locale.textAlignStart }}>
+                      {t(`home.researchStatus.${research.status}`, { count: research.items.length })}
+                    </AppText>
+                  )}
+                  {researchAvailable && Boolean(research.specialistCount) && (
+                    <AppText variant="caption" muted style={{ textAlign: locale.textAlignStart }}>
+                      {t('home.researchTeam', { count: research.specialistCount })}
+                    </AppText>
+                  )}
+                </View>
                 <ScrollView
                   horizontal
                   style={styles.filterScroll}
@@ -966,6 +998,7 @@ export function AuthenticatedHomeExperience(): React.JSX.Element {
                   {(
                     [
                       { key: 'all', label: t('home.filterAll') },
+                      ...(researchAvailable ? [{ key: 'specialist' as const, label: t('home.specialistMatches', { count: research.items.length }) }] : []),
                       {
                         key: 'saved',
                         label: `${t('home.filterSaved')} (${savedOpportunities.length})`,
@@ -981,7 +1014,10 @@ export function AuthenticatedHomeExperience(): React.JSX.Element {
                       key={chip.key}
                       label={chip.label}
                       selected={categoryFilter === chip.key}
-                      onPress={() => handleSelectExploreFilter(chip.key)}
+                      onPress={() => {
+                        if (chip.key === 'specialist') setSearchQuery('');
+                        handleSelectExploreFilter(chip.key);
+                      }}
                     />
                   ))}
                 </ScrollView>
@@ -1053,13 +1089,13 @@ export function AuthenticatedHomeExperience(): React.JSX.Element {
                   verifiedCompensation={opp.verified_compensation ?? null}
                   summary={opp.summary || opp.description}
                   verified={Boolean(opp.verified || opp.source_verified || opp.verification_status === 'verified' || opp.official_url || opp.application_url || opp.url)}
-                  verifiedLabel={t('home.verifiedLabel')}
+                  verifiedLabel={t(categoryFilter === 'specialist' && !applicationLinkFor(opp) ? 'home.officialInfoLabel' : 'home.verifiedLabel')}
                   isSaved={isBookmarked}
                   bookmarkBusy={pendingBookmarkIds.includes(opp.id)}
                   bookmarkAccessibilityLabel={t(isBookmarked ? 'home.bookmarkRemoveLabel' : 'home.bookmarkSaveLabel')}
                   onBookmarkPress={() => handleToggleBookmark(opp)}
                   viewDetailsLabel={t('home.viewDetailsAction')}
-                  onPress={() => setSelectedOpportunity(opp)}
+                  onPress={() => categoryFilter === 'specialist' ? setResearchSelection(opp) : setSelectedOpportunity(opp)}
                 />
               );
             }}
@@ -1138,7 +1174,7 @@ export function AuthenticatedHomeExperience(): React.JSX.Element {
         visible={selectedOpportunity !== null}
         animationType="fade"
         transparent
-        onRequestClose={() => setSelectedOpportunity(null)}>
+        onRequestClose={closeOpportunity}>
         <View style={styles.modalBackdrop}>
           <View style={styles.modalSheet}>
             <View style={[styles.modalHeader, { flexDirection: rowDir }]}>
@@ -1151,7 +1187,7 @@ export function AuthenticatedHomeExperience(): React.JSX.Element {
               <IconButton
                 icon="close"
                 accessibilityLabel={t('home.closeModal')}
-                onPress={() => setSelectedOpportunity(null)}
+                onPress={closeOpportunity}
               />
             </View>
 
@@ -1191,6 +1227,10 @@ export function AuthenticatedHomeExperience(): React.JSX.Element {
                   </AppText>
                 ) : null}
 
+                <AppText variant="bodySmall" muted style={{ textAlign: locale.textAlignStart }}>
+                  {t(applicationLink ? 'home.applicationNotice' : 'home.officialInfoNotice')}
+                </AppText>
+
                 {selectedOpportunity.match_reason_en ||
                 selectedOpportunity.match_reason_ar ? (
                   <View style={styles.detailMatchBox}>
@@ -1222,8 +1262,7 @@ export function AuthenticatedHomeExperience(): React.JSX.Element {
                   </AppText>
                 ) : null}
 
-                {selectedOpportunity.eligibility ? (
-                  <View style={styles.eligibilityBox}>
+                <View style={styles.eligibilityBox}>
                     <AppText
                       variant="caption"
                       weight="700"
@@ -1239,10 +1278,9 @@ export function AuthenticatedHomeExperience(): React.JSX.Element {
                         styles.stepSub,
                         { textAlign: locale.textAlignStart },
                       ]}>
-                      {selectedOpportunity.eligibility}
+                      {selectedOpportunity.eligibility || t(selectedOpportunity.eligibility_status === 'ELIGIBLE_BASED_ON_AVAILABLE_EVIDENCE' ? 'home.eligibilityEvidence' : 'home.eligibilityUnknown')}
                     </AppText>
-                  </View>
-                ) : null}
+                </View>
 
                 <View style={[styles.detailActionRow, { flexDirection: rowDir }]}>
                   <SecondaryButton
@@ -1258,7 +1296,7 @@ export function AuthenticatedHomeExperience(): React.JSX.Element {
                   />
                   {selectedOppTargetUrl ? (
                     <PrimaryButton
-                      label={t(selectedOpportunity.application_url && selectedOpportunity.lifecycle_status !== 'recurring' ? 'home.applyOfficialAction' : 'home.viewOfficialSource')}
+                      label={t(applicationLink ? 'home.applyOfficialAction' : 'home.viewOfficialSource')}
                       icon="open-outline"
                       compact
                       onPress={() => {
@@ -1272,7 +1310,7 @@ export function AuthenticatedHomeExperience(): React.JSX.Element {
                   setDismissing(true);
                   try {
                     await useStudentWorkspaceStore.getState().dismissRecommendation(selectedOpportunity.id);
-                    setSelectedOpportunity(null);
+                    closeOpportunity();
                   } catch (error) {
                     Alert.alert(t('home.opportunitiesErrorTitle'), error instanceof Error ? error.message : t('errors.unexpected'));
                   } finally { setDismissing(false); }
@@ -1620,6 +1658,12 @@ const styles = StyleSheet.create({
   detailBody: {
     color: masariColors.textSecondary,
     lineHeight: 21,
+  },
+  researchPanel: {
+    backgroundColor: masariColors.softLavender,
+    borderRadius: masariRadii.md,
+    gap: 10,
+    padding: masariLayout.cardPadding,
   },
   detailMatchBox: {
     padding: 11,

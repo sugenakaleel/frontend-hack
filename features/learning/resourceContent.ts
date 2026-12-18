@@ -5,6 +5,17 @@ export const text = (v: unknown) => typeof v === 'string' ? v.trim() : '';
 export const rows = (v: unknown) => Array.isArray(v) ? v.map(record) : [];
 export const lines = (v: unknown) => Array.isArray(v) ? v.map(text).filter(Boolean) : [];
 
+export function reportContent(value: unknown) {
+  const c = record(value);
+  return {
+    overview: text(c.overview), summary: text(c.summary), objectives: lines(c.objectives), mistakes: lines(c.common_mistakes),
+    sections: rows(c.sections).map(s => ({ title: text(s.title), explanation: text(s.explanation), steps: lines(s.steps), examples: lines(s.examples) }))
+      .filter(s => s.title || s.explanation || s.steps.length || s.examples.length),
+    glossary: rows(c.glossary).map(d => ({ term: text(d.term), definition: text(d.definition) })).filter(d => d.term && d.definition),
+    outcomes: rows(c.lesson_outcomes).map(l => ({ title: text(l.title), outcome: text(l.outcome), assessment: text(l.assessment) })).filter(l => l.outcome),
+  };
+}
+
 export function flashcards(value: unknown) {
   return rows(value).map(c => ({ front: text(c.front), back: text(c.back) })).filter(c => c.front && c.back);
 }

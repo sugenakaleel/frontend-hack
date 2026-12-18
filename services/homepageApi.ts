@@ -18,6 +18,7 @@ export interface VerifiedOpportunityItem {
   readonly application_deadline?: string | null;
   readonly duration?: string | null;
   readonly eligibility?: string | null;
+  readonly eligibility_status?: string;
   readonly required_skills?: readonly string[];
   readonly required_qualifications?: readonly string[];
   readonly compensation_or_funding?: string | null;
@@ -35,6 +36,14 @@ export interface VerifiedOpportunityItem {
   readonly match_reason_en?: string;
   readonly match_reason_ar?: string;
   readonly matched_signals?: readonly string[];
+}
+
+export type ExploreResearchStatus = 'ready' | 'partial' | 'unavailable' | 'no_matches';
+
+export interface ExploreResearchResponse {
+  readonly items: readonly VerifiedOpportunityItem[];
+  readonly agents_used: readonly string[];
+  readonly status: ExploreResearchStatus;
 }
 
 export interface OpportunityListResponse {
@@ -182,6 +191,10 @@ export const homepageApi = {
     return response.personalized === true
       ? response
       : { ...response, results: [], total: 0 };
+  },
+
+  researchOpportunities(): Promise<ExploreResearchResponse> {
+    return apiClient.request('/api/v1/explore/research', { method: 'POST', timeoutMs: 90_000 });
   },
 
   dismissRecommendation(itemId: string): Promise<{ dismissed: boolean }> {

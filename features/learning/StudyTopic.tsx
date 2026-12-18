@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Linking, View } from 'react-native';
+import { Alert, Linking, Pressable, View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import * as FileSystem from 'expo-file-system/legacy';
 import { File } from 'expo-file-system';
-import { ResourcePanel, ResourceShowcase } from './ResourceShowcase';
+import { ListPanel, ResourcePanel, ResourceShowcase } from './ResourceShowcase';
 import { MaterialLinks } from './MaterialLinks';
 import { StudioFormatView } from './StudioFormatView';
-import { canSubmitAttempt, initialAttempt, updateAttempt, type QuizQuestion } from './quizAttempt';
+import { canSubmitAttempt, initialAttempt, reviewQuestions, updateAttempt, type QuizFeedback, type QuizQuestion } from './quizAttempt';
 import * as Sharing from 'expo-sharing';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -82,6 +82,7 @@ export function MaterialView({
   const lid = String(c.lecture_id);
   const [attempt, dispatch] = React.useReducer(updateAttempt, initialAttempt);
   const { index, answers } = attempt;
+  const { colors } = useAppTheme();
   const { rowDirection } = useAppLocale();
   const status = useQuery({
     queryKey: ['study-video', owner, lid],
@@ -144,6 +145,7 @@ export function MaterialView({
   const player = useVideoPlayer(item.kind === 'video' ? preview.data ?? null : null);
   const opened = useRef('');
   const [previewError, setPreviewError] = useState(false);
+  const [explained, setExplained] = useState<string | null>(null);
   const openFile = React.useCallback(async (uri: string) => {
     try { setPreviewError(false); await new File(uri).preview({ title, mimeType }); }
     catch { setPreviewError(true); }
@@ -163,7 +165,7 @@ export function MaterialView({
       apiClient.request<{
         score: number;
         total_points: number;
-        feedback: { items: { question_id: string; explanation: string }[] };
+        feedback: { items: QuizFeedback[]; notice?: string };
       }>(`/api/v1/study-journeys/${jid}/materials/${item.id}/attempt`, {
         method: 'POST',
         body: { answers },
@@ -185,12 +187,12 @@ export function MaterialView({
               <AppText>{q.question}</AppText>
               {q.options?.length ? (
                 q.options.map((opt) => (
-                  <FilterChip
-                    key={opt}
-                    label={opt}
-                    selected={answers[q.question_id] === opt}
-                    onPress={() => answer(opt)}
-                  />
+                  <Pressable key={opt} accessibilityRole="radio" disabled={quiz.isPending}
+                    accessibilityState={{ checked: answers[q.question_id] === opt, disabled: quiz.isPending }}
+                    onPress={() => answer(opt)} style={{ padding: 12, borderRadius: 12, borderWidth: 1,
+                      borderColor: answers[q.question_id] === opt ? colors.accent : colors.border }}>
+                    <AppText>{answers[q.question_id] === opt ? '●' : '○'}  {opt}</AppText>
+                  </Pressable>
                 ))
               ) : (
                 <StudyInput
@@ -210,11 +212,15 @@ export function MaterialView({
             </View>
           </> : <AppText muted>{t('study.showcase.empty')}</AppText>}
           {quiz.data ? (
-            <AppText>
-              {t('study.score')}: {quiz.data.score} / {quiz.data.total_points}
-              {'\n'}
-              {quiz.data.feedback.items.map((q) => q.explanation).join('\n')}
-            </AppText>
+            <ResourcePanel title={`${t('study.score')}: ${quiz.data.score} / ${quiz.data.total_points}`}>
+              {reviewQuestions(qs, answers, quiz.data.feedback.items).map(row => <View key={row.question_id} style={{ gap: 4 }}>
+                <AppText selectable weight="700">{row.prompt}</AppText>
+                <AppText selectable>{t('study.answer')}: {row.answer}</AppText>
+                <SecondaryButton compact label={t('study.materialFields.feedback')} onPress={() => setExplained(prev => prev === row.question_id ? null : row.question_id)} />
+                {explained === row.question_id && <AppText selectable muted>{row.explanation}</AppText>}
+              </View>)}
+              {quiz.data.feedback.notice ? <AppText variant="caption" muted>{quiz.data.feedback.notice}</AppText> : null}
+            </ResourcePanel>
           ) : null}
         </>
       ) : item.kind === 'audio_overview' || item.kind === 'infographic' || item.kind === 'comic' ? (
@@ -329,9 +335,10 @@ export function MaterialView({
         <VideoView
           player={player}
           nativeControls
-          style={{ width: '100%', aspectRatio: 16 / 9 }}
+          style={{ width: '100%', aspectRatio: c.aspect_ratio === '9:16' ? 9 / 16 : 16 / 9 }}
         />
       ) : null}
+      {item.kind === 'video' ? <ListPanel title={t('study.objectives')} values={c.objectives} /> : null}
       {download.isSuccess && item.kind !== 'video' ? (
         <AppText>{t('study.saved')}</AppText>
       ) : null}

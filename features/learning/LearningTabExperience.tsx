@@ -136,7 +136,6 @@ export function LearningTabExperience() {
           </View>}
           <View style={{ flexDirection: locale.rowDirection, gap: 8, flexWrap: 'wrap' }}>
             <SecondaryButton compact icon="library-outline" label={copy.library} onPress={() => router.push('/(app)/learning-library')} />
-            <SecondaryButton compact icon="ribbon-outline" label={t('study.passport')} onPress={() => router.push('/(app)/skills-passport')} />
           </View>
           <AppText variant="subtitle" weight="700">{t('study.courses')}</AppText>
           <View style={{ gap: 12 }}>

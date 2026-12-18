@@ -5,6 +5,7 @@ import {
   homepageApi,
   normalizeOpportunitySnapshot,
   type CareerChatSource,
+  type ExploreResearchStatus,
   type SavedOpportunityRecord,
   type StudentLearningPathItem,
   type StudentNotificationItem,
@@ -29,7 +30,16 @@ export interface CareerAssistantTurn {
   readonly createdAt: string;
 }
 
+interface ExploreResearch {
+  readonly status: 'idle' | 'loading' | ExploreResearchStatus;
+  readonly specialistCount?: number;
+  readonly items: readonly VerifiedOpportunityItem[];
+}
+const idleResearch: ExploreResearch = { status: 'idle', items: [] };
+
 interface StudentWorkspaceState {
+  readonly research: ExploreResearch;
+  runResearch: (uid: string) => Promise<void>;
   readonly ownerUid: string | null;
   readonly activeTab: BottomNavDestination;
   readonly exploreSavedOnly: boolean;
@@ -117,6 +127,7 @@ interface StudentWorkspaceState {
 }
 
 const INITIAL_DATA_SLICE = {
+  research: idleResearch,
   activeTab: 'home' as BottomNavDestination,
   exploreSavedOnly: false,
   profileSection: 'overview' as StudentWorkspaceState['profileSection'],
@@ -181,10 +192,34 @@ export const useStudentWorkspaceStore = create<StudentWorkspaceState>(
       });
     },
 
+    runResearch: async (uid) => {
+      if (!uid || get().ownerUid !== uid || get().research.status === 'loading') return;
+      // Each request owns its loading object; a reset invalidates even an A → B → A session.
+      const pending: ExploreResearch = { status: 'loading', items: [] };
+      set({ research: pending });
+      try {
+        const response = await homepageApi.researchOpportunities();
+        if (get().research !== pending) return;
+        const { status } = response;
+        if (status !== 'ready' && status !== 'partial') {
+          set({ research: { items: [], status: status === 'no_matches' ? status : 'unavailable' } });
+          return;
+        }
+        const items = response.items.filter((item) => item?.id && item.title && (
+          item.verification_status ? item.verification_status === 'verified' : item.verified === true || item.source_verified === true
+        ));
+        set({ research: { items, specialistCount: new Set(response.agents_used).size,
+          status: !items.length && status === 'ready' ? 'no_matches' : status } });
+      } catch {
+        if (get().research === pending) set({ research: { items: [], status: 'unavailable' } });
+      }
+    },
+
     setActiveTab: (tab) => {
       if (get().activeTab !== tab) {
         set({
           activeTab: tab,
+          research: idleResearch,
           exploreSavedOnly: tab === 'explore' ? get().exploreSavedOnly : false,
         });
       }
@@ -220,6 +255,7 @@ export const useStudentWorkspaceStore = create<StudentWorkspaceState>(
     openProfileDestination: (options) => {
       set((state) => ({
         activeTab: 'profile',
+        research: idleResearch,
         profileSection: options?.section ?? state.profileSection,
         profileEditMode:
           typeof options?.edit === 'boolean'
@@ -242,6 +278,7 @@ export const useStudentWorkspaceStore = create<StudentWorkspaceState>(
       set((state) => ({
         profile,
         cvDocuments: cvDocuments ?? state.cvDocuments,
+        research: recommendationsChanged ? idleResearch : state.research,
         hasLoadedProfile: true,
         loadingProfile: false,
         profileError: null,
@@ -301,7 +338,8 @@ export const useStudentWorkspaceStore = create<StudentWorkspaceState>(
       await homepageApi.dismissRecommendation(id);
       if (get().ownerUid !== uid) return;
       feedGeneration++;
-      set((state) => ({ recommendedOpportunities: state.recommendedOpportunities.filter((item) => item.id !== id),
+      set((state) => ({ research: state.research.status === 'loading' ? idleResearch : { ...state.research, items: state.research.items.filter((item) => item.id !== id) },
+        recommendedOpportunities: state.recommendedOpportunities.filter((item) => item.id !== id),
         opportunities: state.opportunities.filter((item) => item.id !== id), loadingRecommendations: false, loadingOpportunities: false }));
     },
 
@@ -687,7 +725,7 @@ export const useStudentWorkspaceStore = create<StudentWorkspaceState>(
         return;
       }
       dashboardInFlightUid = uid;
-      set({ refreshingDashboard: true });
+      set({ refreshingDashboard: true, research: idleResearch });
 
       try {
         const revision = profileRevision;

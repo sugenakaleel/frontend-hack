@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { materialNames } from '../features/learning/materialNames.ts';
-import { conceptChatRoute, conceptMap, flashcards } from '../features/learning/resourceContent.ts';
-import { canSubmitAttempt, initialAttempt, updateAttempt } from '../features/learning/quizAttempt.ts';
+import { conceptChatRoute, conceptMap, flashcards, reportContent } from '../features/learning/resourceContent.ts';
+import { canSubmitAttempt, initialAttempt, reviewQuestions, updateAttempt } from '../features/learning/quizAttempt.ts';
 import { test } from 'node:test';
 import {
   passportSections,
@@ -31,6 +31,15 @@ test('quiz navigation preserves edits and only enables submission on a complete 
   assert.equal(canSubmitAttempt(initialAttempt, []), false);
 });
 
+test('post-submit review pairs feedback and answers by ID in quiz order', () => {
+  const questions = ['a', 'b'].map(question_id => ({ question_id, question: `Prompt ${question_id}` }));
+  const feedback = ['b', 'a'].map(question_id => ({ question_id, explanation: `Check ${question_id}` }));
+  const review = reviewQuestions(questions, { a: 'First', b: 'Second' }, feedback);
+  assert.deepEqual(review.map(r => [r.prompt, r.answer, r.explanation]), [
+    ['Prompt a', 'First', 'Check a'], ['Prompt b', 'Second', 'Check b'],
+  ]);
+});
+
 test('concept chat forwards the exact prompt and scopes only real curriculum lessons', () => {
   const modules = [{ id: 'module', topics: [{ id: 'lesson' }] }];
   const params = { id: 'course', tab: 'chat', prompt: 'العرض والطلب؟' };
@@ -38,6 +47,14 @@ test('concept chat forwards the exact prompt and scopes only real curriculum les
   for (const topic of ['module', 'course', 'unknown']) {
     assert.deepEqual(conceptChatRoute('course', params.prompt, topic, modules).params, params);
   }
+});
+
+test('older notes remain readable and incomplete report rows do not produce blank panels', () => {
+  const report = reportContent({ sections: [null, { explanation: ' Compare measured yields ', examples: ['Trial A'] }],
+    glossary: [{ term: 'unpaired' }], lesson_outcomes: [null, { outcome: ' Interpret a yield curve ' }] });
+  assert.deepEqual(report.sections, [{ title: '', explanation: 'Compare measured yields', steps: [], examples: ['Trial A'] }]);
+  assert.deepEqual(report.glossary, []);
+  assert.deepEqual(report.outcomes.map(row => row.outcome), ['Interpret a yield curve']);
 });
 
 test('flashcards preserve question/answer pairs regardless of field order and omit incomplete cards', () => {

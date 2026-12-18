@@ -1,4 +1,14 @@
 export type QuizQuestion = { question_id: string; question: string; options?: string[] };
+export type QuizFeedback = { question_id: string; explanation: string; correct?: boolean };
+
+export function reviewQuestions(questions: QuizQuestion[], answers: Record<string, string>, feedback: QuizFeedback[]) {
+  const byId = new Map(feedback.map(item => [item.question_id, item]));
+  return questions.flatMap(question => {
+    const item = byId.get(question.question_id);
+    return item ? [{ ...item, prompt: question.question, answer: answers[question.question_id] }] : [];
+  });
+}
+
 type Attempt = { index: number; answers: Record<string, string> };
 type Action = { type: 'answer'; id: string; value: string } | { type: 'previous' } | { type: 'next'; total: number };
 

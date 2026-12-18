@@ -44,8 +44,9 @@ export default function LibraryScreen() {
       {j?.course_progress?.is_complete && <AppText>{t('study.courseComplete')}</AppText>}
       {groups.size ? [...groups].map(([tid, materials]) => {
         const topic = topics.find(tp => tp.id === tid);
-        return <ResourcePanel key={tid} title={topic?.title ?? copy.other}>
-          {materials.map(item => <MaterialLinks key={item.id} item={item} jid={id} owner={owner} topicTitle={topic?.title} />)}
+        const sourceTitle = tid === id ? j?.career_goal : topic?.title ?? j?.curriculum?.modules.find(m => m.id === tid)?.title;
+        return <ResourcePanel key={tid} title={sourceTitle ?? copy.other}>
+          {materials.map(item => <MaterialLinks key={item.id} item={item} jid={id} owner={owner} topicTitle={sourceTitle} />)}
           <SecondaryButton compact label={topic ? copy.source : copy.sourceJourney} onPress={() => router.push(topic ? lessonRoute(id, topic.id) : overviewRoute(id))} />
         </ResourcePanel>;
       }) : <ResourcePanel><AppText>{copy.empty}</AppText><SecondaryButton label={copy.overview} onPress={() => router.push(overviewRoute(id))} /></ResourcePanel>}

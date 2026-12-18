@@ -114,11 +114,16 @@ const feed = (id: string) => ({ results: [{ id, title: id }], saved_ids: [], tot
 function workspaceHarness() {
   const requests: { path: string; options?: unknown }[] = [];
   const feeds: ReturnType<typeof deferred<ReturnType<typeof feed>>>[] = [];
+  const searches: ReturnType<typeof deferred<Awaited<ReturnType<typeof HomepageApi.researchOpportunities>>>>[] = [];
   const learning: ReturnType<typeof deferred<{ paths: { id: string }[]; recommended_courses: []; total_courses: number }>>[] = [];
   const profileRead = deferred<{ profile: MasariStudentProfile; cv_documents: [] }>();
   const { homepageApi } = loadModule<{ homepageApi: typeof HomepageApi }>('../services/homepageApi.ts', {
     '@/services/apiClient': { apiClient: { request: (path: string, options?: unknown) => {
       requests.push({ path, options });
+      if (path === '/api/v1/explore/research') {
+        const next = deferred<Awaited<ReturnType<typeof HomepageApi.researchOpportunities>>>();
+        searches.push(next); return next.promise;
+      }
       if (path === '/api/v1/explore/feed') { const next = deferred<ReturnType<typeof feed>>(); feeds.push(next); return next.promise; }
       if (path === '/api/v1/learning/recommendations') {
         const next = deferred<{ paths: { id: string }[]; recommended_courses: []; total_courses: number }>();
@@ -133,8 +138,55 @@ function workspaceHarness() {
     '@/services/profileEditing': { profileRecommendationKey },
   });
   store.getState().bindUser('student');
-  return { store, requests, feeds, learning, profileRead };
+  return { store, requests, feeds, learning, profileRead, searches };
 }
+
+describe('specialist discovery', () => {
+  const row = { id: 'match', title: 'Programme', verification_status: 'verified', match_reason_ar: 'يتوافق مع تخصصك' };
+  it('posts only on request, ignores duplicate taps and never replaces the feed', async () => {
+    const h = workspaceHarness();
+    h.store.getState().syncProfile(student(['SQL']));
+    h.feeds[0]!.resolve(feed('regular'));
+    await flush();
+    h.store.getState().setActiveTab('explore');
+    assert.equal(h.searches.length, 0);
+    for (const status of ['partial', 'ready', 'unavailable', 'no_matches'] as const) {
+      const pending = h.store.getState().runResearch('student');
+      await h.store.getState().runResearch('student');
+      const next = h.searches.shift()!;
+      assert.equal(h.searches.length, 0);
+      next.resolve({ status, agents_used: ['specialist'], items: [row, { ...row, id: 'unverified', verification_status: 'unverified' }] });
+      await pending;
+      assert.deepEqual(h.store.getState().research.items, ['partial', 'ready'].includes(status) ? [row] : []);
+      assert.equal(h.store.getState().recommendedOpportunities[0]?.id, 'regular');
+    }
+    assert.deepEqual(h.requests.find((r) => r.path.endsWith('/research'))?.options, { method: 'POST', timeoutMs: 90_000 });
+    const empty = h.store.getState().runResearch('student');
+    h.searches.shift()!.resolve({ status: 'ready', agents_used: [], items: [] });
+    await empty;
+    assert.equal(h.store.getState().research.status, 'no_matches');
+    const failure = h.store.getState().runResearch('student');
+    h.searches.shift()!.reject(new Error('offline'));
+    await failure;
+    assert.deepEqual(h.store.getState().research, { status: 'unavailable', items: [] });
+    assert.equal(h.store.getState().recommendedOpportunities[0]?.id, 'regular');
+  });
+  it('discards superseded results across account changes and profile saves', async () => {
+    const h = workspaceHarness();
+    const original = h.store.getState().runResearch('student');
+    h.store.getState().bindUser('other');
+    await h.store.getState().runResearch('student');
+    h.store.getState().bindUser('student');
+    const current = h.store.getState().runResearch('student');
+    h.searches[0]!.resolve({ status: 'ready', agents_used: [], items: [row] });
+    await original;
+    assert.equal(h.store.getState().research.status, 'loading');
+    h.store.getState().syncProfile(student(['Design']));
+    h.searches[1]!.resolve({ status: 'partial', agents_used: [], items: [row] });
+    await current;
+    assert.deepEqual(h.store.getState().research, { status: 'idle', items: [] });
+  });
+});
 
 describe('personalized workspace integration', () => {
   it('loads only profile-matched opportunities and retains them across navigation', async () => {

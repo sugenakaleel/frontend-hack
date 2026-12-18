@@ -84,6 +84,9 @@ export type Material = {
     | 'bookmark'
     | 'attempt';
   topic: string;
+  title?: string | null;
+  created?: string;
+  source_count?: number | null;
   content: Record<string, unknown>;
 };
 export type Detail = Summary & {
@@ -224,7 +227,7 @@ export const learningApi = {
     }>(`/api/v1/lectures/${lid}/status`),
   retryVideo: (lid: string) =>
     apiClient.request<{ job_id: string; status: string }>(
-      `/api/v1/lectures/${lid}/generate`,
+      `/api/v1/lectures/${lid}/retry`,
       { method: 'POST', body: { confirm_cost: true } },
     ),
 };

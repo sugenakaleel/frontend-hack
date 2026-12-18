@@ -6,7 +6,11 @@ Native Android and iOS mobile application for **Masari** (Career Compass UAE), b
 
 ### Light workspace and onboarding
 
-Home, Explore, Learning, and Profile use a shared light palette and a labeled Create action. After sign-in, voice setup is offered first and requires an explicit tap. Students can enter required details manually instead; optional work history, skills and documents remain in Profile. The live onboarding prompt asks one short question in the selected language and waits for the answer.
+Home, Explore, Learning, and Profile use a shared light palette and a labeled Create action. After sign-in, an incomplete profile opens voice onboarding directly, without a setup-method menu. Microphone access still requires device permission, and students can switch to typing. New students hear a brief introduction in the selected language; returning students resume from missing details. Masari asks one question at a time and explains how education and career interests help tailor learning and suggest relevant opportunities, including Nafis programmes. Suggestions are not eligibility decisions. Optional work history, skills and documents remain in Profile.
+
+### Specialist discovery in Explore
+
+**Find matches** runs a single authenticated `POST /api/v1/explore/research` without uploading profile details or CV files from the device. Opening Explore, filtering and pulling to refresh never run a specialist search. When matches arrive, **Specialist matches** opens automatically, including verified results from a partial search. If none are available, the regular feed stays visible. The regular feed and Saved remain separate. Match reasons explain relevance, not eligibility; an official programme page is not necessarily an open application.
 
 ### Career guidance
 
@@ -39,7 +43,7 @@ The student camera starts off. Turning it on shows a local self-preview; request
 
 In Learning, **Create course** opens the planning form. Existing journeys appear as courses. Each course opens on **Curriculum**, with its generated modules, weekly tasks, skill targets and completion history. Finish the required weekly tasks to earn course-completion evidence in Skills Passport. This is not an independently verified qualification.
 
-**Chat** stays with the authenticated course or selected lesson. **Studio** creates resources for a whole course, module or lesson and keeps saved results with the course. Paid provider-backed generation requires confirmation. Audio overviews use device speech and include a transcript; the native app must be rebuilt with the speech module. The matching backend is required; this change is not a deployment.
+**Chat** stays with the authenticated course or selected lesson. **Course Studio** always uses the complete generated curriculum and every released weekly plan, in order, for all eleven tools. It shows the source counts before generation. Weeks that have not been released are not invented. Use **Create a study resource** from a lesson for lesson-only materials. Existing saved materials are not regenerated. Paid provider-backed generation requires confirmation. Audio overviews use device speech and include a transcript; the native app must be rebuilt with the speech module. The matching backend is required; this change is not a deployment.
 
 ### Existing learning features
 

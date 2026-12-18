@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { studioOptions, studioPath, videoPhase, type Generation, type StudioDraft } from '../features/learning/courseStudioModel.ts';
+import { studioLibrary, studioOptions, studioPath, videoPhase, type Generation, type StudioDraft } from '../features/learning/courseStudioModel.ts';
 
 const run: Generation = { scope: 'course', scopeId: 'previous lesson', kind: 'quiz', title: 'Course', options: { request_key: 'key', language: 'ar', confirm_cost: true, difficulty: 'advanced', duration_minutes: 15, style: 'friendly_tutor', question: '' } };
 
@@ -18,7 +18,23 @@ test('Studio sends only the selected format’s controls and never authorizes a 
   assert.deepEqual(studioOptions('notes', draft, 'en', 'k'), { ...provider, include_examples: false });
   assert.deepEqual(studioOptions('video', draft, 'en', 'k'), { ...provider, aspect_ratio: '9:16' });
   assert.deepEqual(studioOptions('quiz', draft, 'en', 'k'), provider);
+  assert.deepEqual(studioOptions('comic', { ...draft, comicStyle: 'watercolor', comicLength: 'short' }, 'en', 'k'), {
+    request_key: 'k', confirm_cost: true, language: 'ar', comic_style: 'watercolor', comic_length: 'short', aspect_ratio: '9:16', focus_instructions: 'Practice interviews',
+  });
   assert.deepEqual(studioOptions('comic', draft, 'en', 'k'), { request_key: 'k', confirm_cost: false, language: 'en', include_practice: false });
+});
+
+test('Studio replaces pending and failed runs with one reopenable item, never an empty-library message', () => {
+  const item = { id: 'saved', kind: 'notes' };
+  const pending = { run, status: 'pending' };
+  const failed = { run, status: 'error' };
+  assert.equal(studioLibrary([], []).empty, true);
+  assert.deepEqual(studioLibrary([], [pending]), { empty: false, active: [pending], saved: [] });
+  assert.deepEqual(studioLibrary([], [pending, failed]), { empty: false, active: [failed], saved: [] });
+  const success = { run, status: 'success', result: item };
+  for (const library of [[], [item]]) {
+    assert.deepEqual(studioLibrary(library, [failed, pending, success]), { empty: false, active: [], saved: [item] });
+  }
 });
 
 test('video readiness requires an MP4; a failed or cancelled job overrides lecture progress', () => {

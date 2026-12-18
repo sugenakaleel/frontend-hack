@@ -5,7 +5,7 @@ import { ActivityIndicator, Image, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import AppIconSource from '@/assets/icon.png';
-import { AppText, PrimaryButton, SecondaryButton, TouchTarget } from '@/components/ui';
+import { AppText, TouchTarget } from '@/components/ui';
 import { useAuth } from '@/features';
 import { FluidIridescentBackdrop } from '@/features/onboarding/components/FluidIridescentBackdrop';
 import { GeminiLiveCallView } from '@/features/onboarding/components/GeminiLiveCallView';
@@ -14,19 +14,21 @@ import { onboardingApi } from '@/services/onboardingApi';
 import { loginScreenPalette } from '@/styles/tokens';
 import type { MasariStudentProfile } from '@/types/onboarding';
 
-export default function OnboardingSetupScreen(): React.JSX.Element {
+export default function OnboardingSetupScreen(): React.JSX.Element | null {
+  const { session } = useAuth();
+  return session ? <ProfileGate key={session.uid} /> : null;
+}
+
+function ProfileGate(): React.JSX.Element {
   const { t } = useTranslation('common');
   const locale = useAppLocale();
   const router = useRouter();
   const { session, syncOnboardingProgress, signOut, isSigningOut } = useAuth();
 
   const [profile, setProfile] = useState<MasariStudentProfile | null>(null);
-  const [isCheckingStatus, setIsCheckingStatus] = useState<boolean>(() =>
-    Boolean(session && !session.onboardingCompleted),
-  );
+  const [isCheckingStatus, setIsCheckingStatus] = useState(true);
   const [statusLoadError, setStatusLoadError] = useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
-  const [voiceStarted, setVoiceStarted] = useState(false);
 
   const handleProfileStateUpdate = useCallback(
     (nextProfile: MasariStudentProfile) => {
@@ -196,14 +198,6 @@ export default function OnboardingSetupScreen(): React.JSX.Element {
       </SafeAreaView>
     );
   }
-
-  if (!voiceStarted) return <SafeAreaView style={[styles.gateSafeRoot, { backgroundColor: loginScreenPalette.background }]}><View style={styles.gateRoot}>
-    {topBar}<View style={{ flex: 1, justifyContent: 'center', gap: 16 }}>
-      <AppText variant="heading" accessibilityRole="header">{locale.isRTL ? 'لنتعرف عليك' : 'Let’s set up your profile'}</AppText>
-      <AppText muted>{locale.isRTL ? 'يسألك مساري سؤالاً قصيراً في كل مرة. يمكنك الانتقال إلى الكتابة متى شئت.' : 'Masari asks one short question at a time. You can switch to typing whenever you like.'}</AppText>
-      <PrimaryButton icon="mic-outline" label={locale.isRTL ? 'ابدأ الإعداد الصوتي' : 'Start voice setup'} onPress={() => setVoiceStarted(true)} />
-      <SecondaryButton icon="create-outline" label={locale.isRTL ? 'الإعداد يدوياً' : 'Set up manually'} onPress={() => router.replace('/(onboarding)/manual')} />
-    </View></View></SafeAreaView>;
 
   return (
     <GeminiLiveCallView
