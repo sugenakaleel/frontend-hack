@@ -13,6 +13,8 @@ export interface AppHeaderProps {
   readonly title: string;
   readonly subtitle?: string;
   readonly showBrandMark?: boolean;
+  readonly onMenuPress?: () => void;
+  readonly menuLabel?: string;
   readonly onBack?: () => void;
   readonly backLabel?: string;
   readonly onNotificationsPress?: () => void;
@@ -29,6 +31,8 @@ export function AppHeader({
   title,
   subtitle,
   showBrandMark = false,
+  onMenuPress,
+  menuLabel = 'Menu',
   onBack,
   backLabel = 'Back',
   onNotificationsPress,
@@ -46,6 +50,13 @@ export function AppHeader({
   return (
     <View style={[styles.header, { flexDirection: rowDir }]}>
       <View style={[styles.leftCluster, { flexDirection: rowDir }]}>
+        {onMenuPress ? (
+          <IconButton
+            icon="menu-outline"
+            accessibilityLabel={menuLabel}
+            onPress={onMenuPress}
+          />
+        ) : null}
         {onBack ? (
           <IconButton
             icon={locale.isRTL ? 'arrow-forward' : 'arrow-back'}

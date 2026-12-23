@@ -5,11 +5,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { randomUUID } from 'expo-crypto';
 import { skipToken, useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { AppText, FilterChip, PrimaryButton, SecondaryButton, TouchTarget } from '@/components/ui';
+import { AppText, FilterChip, PrimaryButton, SecondaryButton, StatusBadge, TouchTarget } from '@/components/ui';
 import { useAppLocale } from '@/hooks/useAppLocale';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { apiClient, ApiClientError } from '@/services/apiClient';
 import type { Detail, Material } from '@/services/learningApi';
+import { masariColors, masariRadii, masariShadows } from '@/styles/tokens';
 import { MaterialLinks } from './MaterialLinks';
 import { codingMode, difficulties, durations, isCurriculumFormat, studioLibrary, studioOptions, studioPath, styles, type Generation, type StudioDraft, type Tool } from './courseStudioModel';
 
@@ -111,18 +112,46 @@ function Studio({ owner, journey, initialTopic }: Props) {
         <SecondaryButton label={tr('retryGeneration')} onPress={() => submit(run)} />
       </>}
     </View>)}
-    <View style={{ flexDirection: rowDirection, flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 }}>
-      {(['audio_overview','video','mind_map','slides','flashcards','quiz','infographic','notes','comic'] as const).map(tool => {
+    <View style={{ flexDirection: rowDirection, flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 }}>
+      {(['notes','slides','quiz','mind_map','flashcards','video','audio_overview','infographic','comic','project','coding'] as const).map(tool => {
         const label = tool === 'notes' ? (ar ? 'تقارير' : 'Reports') : tr(tool);
-        return <TouchTarget key={tool} accessibilityLabel={label} onPress={() => select(tool)}
-          style={{ width: '32%', minHeight: 80, gap: 6, padding: 6, borderRadius: 14, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface }}>
-          <Ionicons name={icons[tool]} size={25} color={theme.colors.accent} accessible={false} />
-          <AppText weight="600" style={{ textAlign: 'center' }}>{label}</AppText>
-        </TouchTarget>;
+        const isGenerating = active.some(e => e.status === 'pending' && e.run.kind === tool && e.run.scope === scope && e.run.scopeId === scopeId);
+        const isSaved = saved.some(item => item.kind === tool);
+        const badgeTone = isGenerating ? 'warning' : isSaved ? 'success' : 'neutral';
+        const badgeLabel = isGenerating ? tr('toolGenerating') : isSaved ? tr('toolAvailable') : tr('toolCreate');
+        return (
+          <TouchTarget
+            key={tool}
+            accessibilityLabel={label}
+            onPress={() => select(tool)}
+            style={[
+              {
+                width: '48.5%',
+                minHeight: 112,
+                gap: 8,
+                padding: 12,
+                borderRadius: masariRadii.lg,
+                borderWidth: 1,
+                borderColor: masariColors.border,
+                backgroundColor: theme.colors.surface,
+                alignItems: 'stretch',
+                justifyContent: 'space-between',
+              },
+              masariShadows.card,
+            ]}>
+            <View style={{ flexDirection: rowDirection, alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+              <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: masariColors.softSage, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name={icons[tool]} size={20} color={theme.colors.accent} accessible={false} />
+              </View>
+              <StatusBadge tone={badgeTone} label={badgeLabel} />
+            </View>
+            <View style={{ gap: 2 }}>
+              <AppText variant="bodySmall" weight="700" style={{ textAlign: ar ? 'right' : 'left' }}>{label}</AppText>
+              <AppText variant="caption" muted numberOfLines={2} style={{ textAlign: ar ? 'right' : 'left' }}>{tr(`toolHelp.${tool}`)}</AppText>
+            </View>
+          </TouchTarget>
+        );
       })}
-    </View>
-    <View style={{ flexDirection: rowDirection, gap: 8, flexWrap: 'wrap' }}>
-      {(['project','coding'] as const).map(tool => <SecondaryButton compact key={tool} icon={icons[tool]} label={tr(tool)} onPress={() => select(tool)} />)}
     </View>
     {(empty || saved.length > 0) && <View style={panel}>
       <AppText weight="600" accessibilityRole="header">{ar ? 'المواد المحفوظة' : 'Saved materials'}</AppText>

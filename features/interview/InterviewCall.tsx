@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, BackHandler, ScrollView, StyleSheet, Text } from 'react-native';
+import { AppState, BackHandler, ScrollView, StyleSheet, View } from 'react-native';
 import InterviewerPortrait from './InterviewerPortrait';
-import { PrimaryButton, SecondaryButton } from '@/components/ui';
+import { AppText, PrimaryButton, SecondaryButton, StatusBadge } from '@/components/ui';
 import { publicConfig } from '@/config/env';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { getPreparedFirebaseAuth } from '@/lib/firebaseAuth';
@@ -36,7 +36,7 @@ export default function InterviewCall(props: Props) {
 }
 
 function CallView({ sessionId, ar, onExit, onCompleted }: Props) {
-  const { colors, typography } = useAppTheme();
+  const { colors } = useAppTheme();
   const t = messages[ar ? 'ar' : 'en'];
   const current = useRef<InterviewCallSession | null>(null);
   const complete = useRef(onCompleted);
@@ -70,17 +70,33 @@ function CallView({ sessionId, ar, onExit, onCompleted }: Props) {
   const status = state.phase === 'live' ? (state.speaking ? t.speaking : state.muted ? t.muted : t.listening) : t[state.phase];
   const avatar = <InterviewerPortrait live={active} speaking={active && state.speaking}
     label={ar ? 'رسم توضيحي للمحاور بالذكاء الاصطناعي' : 'Illustrated portrait of the AI interviewer'} />;
-  return <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={[styles.page, { direction: ar ? 'rtl' : 'ltr' }]}>
-    <Text accessibilityRole="header" style={[styles.center, typography.title, { color: colors.textPrimary }]}>{t.title}</Text>
-    {active ? <InterviewCallCamera sessionId={sessionId} ar={ar}>{avatar}</InterviewCallCamera> : avatar}
-    <Text accessibilityLiveRegion="polite" style={[styles.center, typography.subtitle, { color: colors.textPrimary }]}>{status}</Text>
-    {active && state.speaking && state.muted && <Text style={[styles.center, { color: colors.textSecondary }]}>{t.muted}</Text>}
-    <Text style={[styles.center, typography.bodySmall, { color: colors.textSecondary }]}>{t.hint}</Text>
-    {active ? <SecondaryButton icon={state.muted ? 'mic-off' : 'mic'} label={state.muted ? t.unmute : t.mute} onPress={() => current.current?.toggleMute()} />
-      : state.phase !== 'completed' && <PrimaryButton icon="call" label={t.start} loading={busy} disabled={state.phase === 'unavailable'} onPress={() => { if (AppState.currentState === 'active') void current.current?.start(); }} />}
-    <SecondaryButton destructive={active} icon={active ? 'call' : 'close'} label={active || busy ? t.hang : t.back} onPress={leave} />
-  </ScrollView>;
+  return (
+    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={[styles.page, { direction: ar ? 'rtl' : 'ltr' }]}>
+      <View style={styles.badgeRow}>
+        <StatusBadge
+          tone={active ? (state.speaking ? 'violet' : 'success') : 'neutral'}
+          icon={active ? 'radio-outline' : 'mic-outline'}
+          label={t.title}
+        />
+      </View>
+      {active ? <InterviewCallCamera sessionId={sessionId} ar={ar}>{avatar}</InterviewCallCamera> : avatar}
+      <AppText variant="subtitle" weight="700" accessibilityLiveRegion="polite" style={styles.center}>{status}</AppText>
+      {active && state.speaking && state.muted ? <AppText variant="caption" muted style={styles.center}>{t.muted}</AppText> : null}
+      <AppText variant="bodySmall" muted style={styles.center}>{t.hint}</AppText>
+      <View style={styles.actions}>
+        {active ? (
+          <SecondaryButton icon={state.muted ? 'mic-off' : 'mic'} label={state.muted ? t.unmute : t.mute} onPress={() => current.current?.toggleMute()} />
+        ) : state.phase !== 'completed' ? (
+          <PrimaryButton icon="call" label={t.start} loading={busy} disabled={state.phase === 'unavailable'} onPress={() => { if (AppState.currentState === 'active') void current.current?.start(); }} />
+        ) : null}
+        <SecondaryButton destructive={active} icon={active ? 'call' : 'close'} label={active || busy ? t.hang : t.back} onPress={leave} />
+      </View>
+    </ScrollView>
+  );
 }
 const styles = StyleSheet.create({
-  page: { flexGrow: 1, justifyContent: 'center', padding: 20, gap: 14 }, center: { textAlign: 'center' },
+  page: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 24, gap: 14 },
+  badgeRow: { alignItems: 'center' },
+  actions: { width: '100%', maxWidth: 340, gap: 10, marginTop: 6 },
+  center: { textAlign: 'center', maxWidth: 340 },
 });

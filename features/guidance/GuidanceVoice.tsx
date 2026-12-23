@@ -1,13 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import { randomUUID } from 'expo-crypto';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, BackHandler, ScrollView, StyleSheet, View } from 'react-native';
 
+import { AppText, PrimaryButton, SecondaryButton, StatusBadge } from '@/components/ui';
 import { publicConfig } from '@/config/env';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { getPreparedFirebaseAuth } from '@/lib/firebaseAuth';
 import { apiClient } from '@/services/apiClient';
 import { createReactNativeWebSocket, nativeLiveAudioEngineAdapter } from '@/services/liveAudioBridge';
+import { masariColors, masariRadii, masariShadows } from '@/styles/tokens';
 import { GuidanceVoiceSession, initialVoiceState } from './guidanceVoiceSession';
 
 const copy = {
@@ -33,17 +35,10 @@ const copy = {
   },
 };
 
-function VoiceButton({ label, action, primary = false }: { label: string; action: () => void; primary?: boolean }) {
-  const { colors, typography } = useAppTheme();
-  return <Pressable accessibilityRole="button" onPress={action} style={[styles.button, { backgroundColor: primary ? colors.accent : colors.surfaceMuted }]}>
-    <Text style={[typography.body, { color: primary ? colors.accentForeground : colors.textPrimary }]}>{label}</Text>
-  </Pressable>;
-}
-
 export default function GuidanceVoice({ threadId, language, onExit }: { threadId: string; language: string; onExit: () => void }) {
   const lang = language.startsWith('ar') ? 'ar' : 'en';
   const t = copy[lang];
-  const { colors, typography } = useAppTheme();
+  const { colors } = useAppTheme();
   const [state, setState] = useState(initialVoiceState);
   const current = useRef<GuidanceVoiceSession | null>(null);
   const exiting = useRef(false);
@@ -95,30 +90,38 @@ export default function GuidanceVoice({ threadId, language, onExit }: { threadId
   const status = active ? (state.speaking ? t.speaking : state.muted ? t.muted : t.listening) : t[state.status];
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={[styles.page, { direction: lang === 'ar' ? 'rtl' : 'ltr' }]}>
-      <Text accessibilityRole="header" style={[typography.title, { color: colors.textPrimary }]}>{t.title}</Text>
-      <View style={[styles.orb, { backgroundColor: colors.accentSoft, borderColor: active ? colors.accent : colors.border }]}>
-        {busy ? <ActivityIndicator color={colors.accent} size="large" /> : <Ionicons name={state.speaking ? 'volume-high' : active && !state.muted ? 'mic' : 'mic-off'} size={48} color={colors.accent} />}
+      <StatusBadge
+        tone={active ? (state.speaking ? 'violet' : 'success') : 'neutral'}
+        icon={state.speaking ? 'volume-high-outline' : active && !state.muted ? 'mic-outline' : 'mic-off-outline'}
+        label={t.title}
+      />
+      <View style={[styles.orb, masariShadows.elevated, { backgroundColor: state.speaking ? masariColors.softLavender : colors.accentSoft, borderColor: active ? colors.accent : colors.border }]}>
+        {busy ? <ActivityIndicator color={colors.accent} size="large" /> : <Ionicons name={state.speaking ? 'volume-high' : active && !state.muted ? 'mic' : 'mic-off'} size={48} color={state.speaking ? masariColors.violet : colors.accent} />}
       </View>
-      <Text accessibilityLiveRegion="polite" style={[typography.subtitle, styles.center, { color: colors.textPrimary }]}>{status}</Text>
-      <Text style={[typography.bodySmall, styles.center, { color: colors.textSecondary }]}>{t.hint}</Text>
-      {(state.user || state.assistant) ? <View style={[styles.captions, { backgroundColor: colors.surface }]}>
-        {state.user ? <Text style={[typography.body, { color: colors.textSecondary }]}>{t.you}: {state.user}</Text> : null}
-        {state.assistant ? <Text style={[typography.body, { color: colors.textPrimary }]}>{t.agent}: {state.assistant}</Text> : null}
-      </View> : null}
-      {active && <VoiceButton primary label={state.muted ? t.unmute : t.mute} action={() => current.current?.mute()} />}
-      {['denied', 'error', 'paused'].includes(state.status) && <VoiceButton primary label={t.retry} action={() => { void current.current?.start(); }} />}
-      {state.status !== 'saving' && <VoiceButton label={state.status === 'unsaved' ? t.retrySave : t.exit} action={() => { void exit(); }} />}
-      {state.status === 'unsaved' && <VoiceButton label={t.discard} action={() => Alert.alert(t.discard, t.unsaved, [
-        { text: t.cancel, style: 'cancel' }, { text: t.discard, style: 'destructive', onPress: onExit },
-      ])} />}
+      <AppText variant="subtitle" weight="700" accessibilityLiveRegion="polite" style={styles.center}>{status}</AppText>
+      <AppText variant="bodySmall" muted style={styles.center}>{t.hint}</AppText>
+      {(state.user || state.assistant) ? (
+        <View style={[styles.captions, masariShadows.card, { backgroundColor: colors.surface }]}>
+          {state.user ? <AppText variant="bodySmall" muted>{t.you}: {state.user}</AppText> : null}
+          {state.assistant ? <AppText variant="body">{t.agent}: {state.assistant}</AppText> : null}
+        </View>
+      ) : null}
+      <View style={styles.actionsCol}>
+        {active && <PrimaryButton icon={state.muted ? 'mic-outline' : 'mic-off-outline'} label={state.muted ? t.unmute : t.mute} onPress={() => current.current?.mute()} />}
+        {['denied', 'error', 'paused'].includes(state.status) && <PrimaryButton icon="refresh-outline" label={t.retry} onPress={() => { void current.current?.start(); }} />}
+        {state.status !== 'saving' && <SecondaryButton label={state.status === 'unsaved' ? t.retrySave : t.exit} onPress={() => { void exit(); }} />}
+        {state.status === 'unsaved' && <SecondaryButton destructive label={t.discard} onPress={() => Alert.alert(t.discard, t.unsaved, [
+          { text: t.cancel, style: 'cancel' }, { text: t.discard, style: 'destructive', onPress: onExit },
+        ])} />}
+      </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   page: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
-  orb: { width: 112, height: 112, borderRadius: 56, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  captions: { width: '100%', gap: 8, borderRadius: 16, padding: 16 },
-  button: { minHeight: 48, paddingHorizontal: 24, borderRadius: 24, justifyContent: 'center', alignItems: 'center' },
-  center: { textAlign: 'center' },
+  orb: { width: 120, height: 120, borderRadius: 60, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  captions: { width: '100%', maxWidth: 440, gap: 10, borderRadius: masariRadii.lg, borderWidth: 1, borderColor: masariColors.border, padding: 16 },
+  actionsCol: { width: '100%', maxWidth: 340, gap: 10, marginTop: 8 },
+  center: { textAlign: 'center', maxWidth: 340 },
 });

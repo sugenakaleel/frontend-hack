@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { TouchTarget } from '@/components/ui/TouchTarget';
 import { useAppLocale } from '@/hooks/useAppLocale';
-import { masariColors, masariRadii } from '@/styles/tokens';
+import { masariColors, masariRadii, masariShadows } from '@/styles/tokens';
 
 export interface OpportunityCardProps {
   readonly title: string;
@@ -389,6 +389,7 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 8,
     alignItems: 'stretch',
+    ...masariShadows.card,
   },
   topRow: {
     alignItems: 'center',

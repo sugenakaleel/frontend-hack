@@ -1,15 +1,19 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
   AppText,
-  PrimaryButton,
   FilterChip,
-  SecondaryButton,
+  LessonCard,
+  type LessonCardStatus,
+  PrimaryButton,
+  ProgressBar,
   ScreenContainer,
+  SecondaryButton,
+  StatusBadge,
 } from '@/components/ui';
 import { useAuth } from '@/features';
 import { useAppLocale } from '@/hooks/useAppLocale';
@@ -20,8 +24,9 @@ import { lessonRoute, nextLesson } from '@/features/learning/lessonNavigation';
 import { CourseChat } from '@/features/learning/CourseChat';
 import { CourseStudio } from '@/features/learning/CourseStudio';
 import { useLessonVisit } from '@/features/learning/lessonVisit';
-import { taskProgress } from '@/features/learning/learningProgress';
+import { taskProgress, topicTaskProgress } from '@/features/learning/learningProgress';
 import { learningApi, type Detail, type Week } from '@/services/learningApi';
+import { masariColors, masariRadii, masariShadows } from '@/styles/tokens';
 
 function WeekPlan({
   plan,
@@ -42,33 +47,76 @@ function WeekPlan({
   const theme = useAppTheme();
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [actualMinutes, setActualMinutes] = useState<Record<string, string>>({});
+  const weekStats = taskProgress([plan]);
+  const weekPct = weekStats.total > 0 ? Math.round((weekStats.completed / weekStats.total) * 100) : 0;
   return (
-    <View style={{ gap: 8 }}>
-      <AppText weight="700">
-        {t('study.week', { n: plan.week_number })} · {plan.theme}
-      </AppText>
-      {plan.welcome_message ? (
-        <AppText muted>{plan.welcome_message}</AppText>
+    <View style={{ gap: 12 }}>
+      <View style={{ flexDirection: locale.rowDirection, alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <AppText variant="subtitle" weight="700" style={{ flex: 1, textAlign: locale.textAlignStart }}>
+          {t('study.week', { n: plan.week_number })} · {plan.theme}
+        </AppText>
+        {weekStats.total > 0 ? (
+          <StatusBadge
+            tone={weekStats.completed === weekStats.total ? 'success' : 'primary'}
+            label={`${weekStats.completed}/${weekStats.total}`}
+          />
+        ) : null}
+      </View>
+      {weekStats.total > 0 ? (
+        <ProgressBar
+          value={weekPct}
+          height={6}
+          tone={weekStats.completed === weekStats.total ? 'success' : 'primary'}
+          accessibilityLabel={plan.theme}
+        />
       ) : null}
-      {!!plan.skill_targets?.length && <AppText weight="600">{locale.language === 'ar' ? 'أكمل مهام الأسبوع المطلوبة لاكتساب: ' : 'Complete the required weekly tasks to earn: '}{plan.skill_targets.map(s => s.skill_name).join(' · ')}</AppText>}
+      {plan.welcome_message ? (
+        <AppText muted style={{ textAlign: locale.textAlignStart }}>{plan.welcome_message}</AppText>
+      ) : null}
+      {!!plan.skill_targets?.length && (
+        <AppText weight="600" style={{ textAlign: locale.textAlignStart }}>
+          {locale.language === 'ar' ? 'أكمل مهام الأسبوع المطلوبة لاكتساب: ' : 'Complete the required weekly tasks to earn: '}
+          {plan.skill_targets.map(s => s.skill_name).join(' · ')}
+        </AppText>
+      )}
       {plan.tasks.map((task) => (
         <View
           key={task.task_id}
           style={{
             padding: 14,
-            gap: 5,
-            borderRadius: 14,
+            gap: 8,
+            borderRadius: masariRadii.md,
             backgroundColor: theme.colors.surfaceMuted,
+            borderWidth: 1,
+            borderColor: masariColors.border,
           }}
         >
-          <AppText variant="caption">
-            {task.date} · {t('study.minutes', { n: task.estimated_minutes })}
-          </AppText>
-          <AppText weight="600">{task.title}</AppText>
-          <AppText variant="caption" muted>{task.optional ? (locale.language === 'ar' ? 'اختياري' : 'Optional') : (locale.language === 'ar' ? 'مطلوب' : 'Required')}</AppText>
-          {task.description ? <AppText>{task.description}</AppText> : null}
-          <AppText>{task.expected_outcome}</AppText>
-          <AppText variant="caption">{t(`study.${task.status}`)}</AppText>
+          <View style={{ flexDirection: locale.rowDirection, alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <AppText variant="caption" muted>
+              {task.date} · {t('study.minutes', { n: task.estimated_minutes })}
+            </AppText>
+            <View style={{ flexDirection: locale.rowDirection, gap: 6 }}>
+              <StatusBadge
+                tone={task.optional ? 'neutral' : 'violet'}
+                label={task.optional ? (locale.language === 'ar' ? 'اختياري' : 'Optional') : (locale.language === 'ar' ? 'مطلوب' : 'Required')}
+              />
+              <StatusBadge
+                tone={
+                  task.status === 'completed'
+                    ? 'success'
+                    : task.status === 'in_progress'
+                      ? 'primary'
+                      : task.status === 'deferred'
+                        ? 'warning'
+                        : 'neutral'
+                }
+                label={t(`study.${task.status}`)}
+              />
+            </View>
+          </View>
+          <AppText weight="700" style={{ textAlign: locale.textAlignStart }}>{task.title}</AppText>
+          {task.description ? <AppText style={{ textAlign: locale.textAlignStart }}>{task.description}</AppText> : null}
+          <AppText variant="bodySmall" muted style={{ textAlign: locale.textAlignStart }}>{task.expected_outcome}</AppText>
           {current && task.status !== 'completed' ? (
             <>
               <StudyInput
@@ -81,6 +129,27 @@ function WeekPlan({
                   }))
                 }
               />
+              <View style={{ flexDirection: locale.rowDirection, flexWrap: 'wrap', gap: 6 }}>
+                {(locale.isRTL
+                  ? ['اختبارات الجامعة', 'ضيق الوقت', 'صعوبة الموضوع', 'التزامات شخصية']
+                  : ['College exams', 'Lack of time', 'Topic difficulty', 'Personal commitments']
+                ).map((reason) => {
+                  const currentNote = notes[task.task_id] ?? task.note ?? '';
+                  return (
+                    <FilterChip
+                      key={reason}
+                      label={reason}
+                      selected={currentNote === reason}
+                      onPress={() =>
+                        setNotes((previous) => ({
+                          ...previous,
+                          [task.task_id]: reason,
+                        }))
+                      }
+                    />
+                  );
+                })}
+              </View>
               <StudyInput
                 numeric
                 label={t('study.actualMinutes')}
@@ -154,10 +223,12 @@ function JourneyDetail({
         ? 3500
         : false,
   });
-  const [expandedModules, setExpandedModules] = useState<string[]>([]);
-  const params = useLocalSearchParams<{tab?: string; topic?: string; prompt?: string}>();
+  const [expandedModules, setExpandedModules] = useState<string[]>(() => []);
+  const params = useLocalSearchParams<{tab?: string; topic?: string; prompt?: string; panel?: string}>();
   const [tab, setTab] = useState<'curriculum'|'chat'|'studio'>(params.tab === 'chat' || params.tab === 'studio' ? params.tab : 'curriculum');
-  const [panel, setPanel] = useState<'week'|'curriculum'|'activity'>('curriculum');
+  const [panel, setPanel] = useState<'week'|'curriculum'|'activity'>(
+    params.panel === 'week' || params.panel === 'activity' ? params.panel : 'curriculum',
+  );
   const [topicScope, setTopicScope] = useState(params.tab === 'chat' ? params.topic : undefined);
   const [studioTopic, setStudioTopic] = useState(params.tab === 'studio' ? params.topic : undefined);
   const ar = locale.language === 'ar';
@@ -251,7 +322,7 @@ function JourneyDetail({
             ),
           ].join(' · ')}
         </AppText>
-        {next && <PrimaryButton icon="book-outline" label={`${copy[next.action]}: ${next.topic.title}`} onPress={() => router.push(lessonRoute(id,next.topic.id))} />}
+        {next && <PrimaryButton icon="book-outline" label={`${copy[next.action]}: ${next.topic.title}`} onPress={() => router.push(lessonRoute(id, next.topic.id, panel))} />}
       </View>
       <View style={{ flexDirection: locale.rowDirection, gap: 8, flexWrap: 'wrap' }}>
         {(['curriculum','chat','studio'] as const).map((v, i) => <FilterChip key={v} selected={tab === v} label={[t('study.curriculum'), ar ? 'المحادثة' : 'Chat', ar ? 'الاستوديو' : 'Studio'][i]!} onPress={() => { if (v === 'studio') setStudioTopic(undefined); setTab(v); }} />)}
@@ -374,9 +445,17 @@ function JourneyDetail({
           borderColor: theme.colors.border,
         }}
       >
-        <AppText variant="subtitle" weight="700">
-          {t('study.currentWeek')}
-        </AppText>
+        <View style={{ flexDirection: locale.rowDirection, alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <AppText variant="subtitle" weight="700" style={{ textAlign: locale.textAlignStart }}>
+            {t('study.currentWeek')}
+          </AppText>
+          <SecondaryButton
+            compact
+            icon="time-outline"
+            label={t('study.editHoursAction')}
+            onPress={() => setEditing(true)}
+          />
+        </View>
         {j.current_week ? (
           <WeekPlan
             plan={j.current_week}
@@ -464,55 +543,125 @@ function JourneyDetail({
       )}
       {panel==='curriculum' && j.curriculum ? (
         <>
-          <AppText variant="subtitle" weight="700">
+          <AppText variant="subtitle" weight="700" style={{ textAlign: locale.textAlignStart }}>
             {t('study.curriculum')}
           </AppText>
-          {j.curriculum.modules.map((m, i) => (
-            <View key={m.id} style={{ gap: 8 }}>
-              <SecondaryButton
-                label={t('study.moduleButton', {
-                  number: i + 1,
-                  title: m.title,
-                  count: m.topics.length,
-                })}
-                icon={
-                  expandedModules.includes(m.id)
-                    ? 'chevron-up'
-                    : 'chevron-down'
-                }
-                onPress={() => {
-                  setExpandedModules((items) =>
-                    items.includes(m.id)
-                      ? items.filter((item) => item !== m.id)
-                      : [...items, m.id],
-                  );
-                }}
-              />
-              {expandedModules.includes(m.id) ? (
-                <>
-                  <AppText>{m.description}</AppText>
-                  {m.topics.map((tp, topicIndex) => (
-                    <View key={tp.id} style={{ gap: 8 }}>
-                      <SecondaryButton
-                        compact
-                        label={t('study.lessonButton', {
-                          number: topicIndex + 1,
-                          title: tp.title,
-                        })}
-                        icon="book-outline"
-                        onPress={() => router.push(lessonRoute(id,tp.id))}
-                      />
-                    </View>
-                  ))}
-                  <AppText>{m.assessment}</AppText>
-                </>
-              ) : null}
+          {j.curriculum.modules.map((m, i) => {
+            const isExpanded = expandedModules.includes(m.id);
+            return (
+              <View
+                key={m.id}
+                style={{
+                  gap: 10,
+                  padding: 14,
+                  borderRadius: masariRadii.lg,
+                  backgroundColor: theme.colors.surface,
+                  borderWidth: 1,
+                  borderColor: masariColors.border,
+                  ...masariShadows.card,
+                }}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: isExpanded }}
+                  onPress={() => {
+                    setExpandedModules((items) =>
+                      items.includes(m.id)
+                        ? items.filter((item) => item !== m.id)
+                        : [...items, m.id],
+                    );
+                  }}
+                  style={{
+                    flexDirection: locale.rowDirection,
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 10,
+                  }}>
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <AppText variant="caption" weight="700" style={{ color: masariColors.primary, textAlign: locale.textAlignStart }}>
+                      {t('study.moduleButton', {
+                        number: i + 1,
+                        title: m.title,
+                        count: m.topics.length,
+                      })}
+                    </AppText>
+                    <AppText variant="bodySmall" muted numberOfLines={isExpanded ? undefined : 2} style={{ textAlign: locale.textAlignStart }}>
+                      {m.description}
+                    </AppText>
+                  </View>
+                  <Ionicons
+                    name={isExpanded ? 'chevron-up' : 'chevron-down'}
+                    size={20}
+                    color={masariColors.textSecondary}
+                  />
+                </Pressable>
+                {isExpanded ? (
+                  <View style={{ gap: 8, marginTop: 4 }}>
+                    {m.topics.map((tp, topicIndex) => {
+                      const weeks = [...j.history, ...(j.current_week ? [j.current_week] : [])];
+                      const tpProg = topicTaskProgress(weeks, tp.id);
+                      const isVisited = visit?.tid === tp.id && visit?.jid === id;
+                      const lessonStatus: LessonCardStatus =
+                        tpProg.total > 0 && tpProg.completed >= tpProg.total
+                          ? 'completed'
+                          : tpProg.completed > 0 || isVisited
+                            ? 'in_progress'
+                            : 'not_started';
+                      const statusLabel =
+                        lessonStatus === 'completed'
+                          ? t('study.lessonCompleted')
+                          : lessonStatus === 'in_progress'
+                            ? t('study.lessonInProgress')
+                            : t('study.lessonNotStarted');
+                      return (
+                        <LessonCard
+                          key={tp.id}
+                          lessonNumber={topicIndex + 1}
+                          title={tp.title}
+                          subtitle={tp.outcome}
+                          durationLabel={t('study.minutes', { n: tp.estimated_minutes })}
+                          status={lessonStatus}
+                          statusLabel={statusLabel}
+                          onPress={() => router.push(lessonRoute(id, tp.id, panel))}
+                        />
+                      );
+                    })}
+                    {m.assessment ? (
+                      <View
+                        style={{
+                          padding: 12,
+                          borderRadius: masariRadii.md,
+                          backgroundColor: masariColors.surfaceSubtle,
+                          gap: 4,
+                        }}>
+                        <AppText variant="caption" weight="700" style={{ color: masariColors.primary, textAlign: locale.textAlignStart }}>
+                          {t('study.assessment')}
+                        </AppText>
+                        <AppText variant="bodySmall" style={{ textAlign: locale.textAlignStart }}>
+                          {m.assessment}
+                        </AppText>
+                      </View>
+                    ) : null}
+                  </View>
+                ) : null}
+              </View>
+            );
+          })}
+          {j.curriculum.capstone_projects.length > 0 ? (
+            <View
+              style={{
+                padding: 16,
+                borderRadius: masariRadii.lg,
+                backgroundColor: masariColors.surface,
+                borderWidth: 1,
+                borderColor: masariColors.border,
+                gap: 6,
+              }}>
+              <AppText weight="700" style={{ textAlign: locale.textAlignStart }}>{t('study.capstones')}</AppText>
+              {j.curriculum.capstone_projects.map((p, i) => (
+                <AppText key={i} variant="bodySmall" style={{ textAlign: locale.textAlignStart }}>• {p}</AppText>
+              ))}
             </View>
-          ))}
-          <AppText weight="600">{t('study.capstones')}</AppText>
-          {j.curriculum.capstone_projects.map((p, i) => (
-            <AppText key={i}>• {p}</AppText>
-          ))}
+          ) : null}
         </>
       ) : null}
       {panel==='activity' ? (

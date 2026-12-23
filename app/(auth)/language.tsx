@@ -7,18 +7,20 @@ import {
   Image,
   ScrollView,
   StyleSheet,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import AppIconSource from '@/assets/icon.png';
-import { AppText, TouchTarget } from '@/components/ui';
+import MascotLogoSource from '@/assets/Mascot_logo_isolated_on_background_ba9d9731.png';
+import { AppText, StatusBadge, TouchTarget } from '@/components/ui';
 import { usePreferencesStore } from '@/store/usePreferencesStore';
-import { masariColors } from '@/styles/tokens';
+import { masariColors, masariRadii, masariShadows } from '@/styles/tokens';
 import type { AppLanguage } from '@/types/i18n';
 
 export default function StartupLanguageSelectionScreen(): React.JSX.Element {
   const router = useRouter();
+  const { width, height } = useWindowDimensions();
   const currentLang = usePreferencesStore((s) => s.appLanguage);
   const setAppLanguage = usePreferencesStore((s) => s.setAppLanguage);
 
@@ -26,6 +28,7 @@ export default function StartupLanguageSelectionScreen(): React.JSX.Element {
   const [isApplying, setIsApplying] = useState(false);
 
   const isArabicPreview = selected === 'ar';
+  const isCompact = height < 700 || width < 360;
 
   const handleContinue = async () => {
     if (isApplying) {
@@ -48,26 +51,31 @@ export default function StartupLanguageSelectionScreen(): React.JSX.Element {
       <ScrollView
         bounces={false}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}>
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingHorizontal: width < 360 ? 18 : 24 },
+        ]}>
         <View style={styles.column}>
-          <View style={styles.topSpacer} />
+          <View style={[styles.topSpacer, { minHeight: isCompact ? 12 : 24 }]} />
 
-          {/* Compact Masari Branding (no oversized mascot) */}
+          {/* Welcoming Masari Mascot & Branding */}
           <View style={styles.brandHeader}>
-            <View style={styles.brandBadge}>
+            <View style={[styles.brandBadge, masariShadows.card]}>
               <Image
-                source={AppIconSource}
+                source={MascotLogoSource}
                 accessibilityLabel="Masari"
                 resizeMode="contain"
                 style={styles.brandIcon}
               />
             </View>
-            <AppText variant="subtitle" weight="700" style={styles.brandWordmark}>
-              {isArabicPreview ? 'مساري' : 'Masari'}
-            </AppText>
+            <StatusBadge
+              tone="primary"
+              icon="sparkles-outline"
+              label={isArabicPreview ? 'مساري للطلبة والخريجين' : 'Masari · UAE Student Companion'}
+            />
           </View>
 
-          {/* Welcoming Title & Subtitle */}
+          {/* Welcoming Title & Purpose */}
           <View style={styles.titleBlock}>
             <AppText
               variant="heading"
@@ -78,8 +86,13 @@ export default function StartupLanguageSelectionScreen(): React.JSX.Element {
             </AppText>
             <AppText variant="body" style={styles.subtitleText}>
               {isArabicPreview
-                ? 'اختر لغتك المفضلة للبدء.'
-                : 'Choose your preferred language to get started.'}
+                ? 'منصتك الذكية للتوجيه المهني، خطط التعلّم المخصصة، وبناء جاهزيتك لسوق العمل.'
+                : 'Your AI companion for career guidance, personalized learning plans, and job readiness.'}
+            </AppText>
+            <AppText variant="caption" style={styles.promptText}>
+              {isArabicPreview
+                ? 'اختر لغتك المفضلة للمتابعة'
+                : 'Choose your preferred language to continue'}
             </AppText>
           </View>
 
@@ -93,14 +106,20 @@ export default function StartupLanguageSelectionScreen(): React.JSX.Element {
               onPress={() => setSelected('en')}
               style={[
                 styles.optionCard,
+                masariShadows.card,
                 selected === 'en' ? styles.optionCardSelected : null,
               ]}>
+              <View style={styles.langPill}>
+                <AppText variant="bodySmall" weight="700" style={styles.langPillText}>
+                  EN
+                </AppText>
+              </View>
               <View style={styles.optionTextCol}>
                 <AppText variant="subtitle" weight="700" style={styles.optionTitle}>
                   English
                 </AppText>
                 <AppText variant="caption" style={styles.optionSub}>
-                  Continue in English
+                  Continue in English (LTR)
                 </AppText>
               </View>
               <View
@@ -122,14 +141,20 @@ export default function StartupLanguageSelectionScreen(): React.JSX.Element {
               onPress={() => setSelected('ar')}
               style={[
                 styles.optionCard,
+                masariShadows.card,
                 selected === 'ar' ? styles.optionCardSelected : null,
               ]}>
+              <View style={styles.langPill}>
+                <AppText variant="bodySmall" weight="700" style={styles.langPillText}>
+                  ع
+                </AppText>
+              </View>
               <View style={styles.optionTextCol}>
                 <AppText variant="subtitle" weight="700" style={styles.optionTitle}>
                   العربية
                 </AppText>
                 <AppText variant="caption" style={styles.optionSub}>
-                  المتابعة باللغة العربية
+                  المتابعة باللغة العربية (RTL)
                 </AppText>
               </View>
               <View
@@ -152,13 +177,20 @@ export default function StartupLanguageSelectionScreen(): React.JSX.Element {
             onPress={() => {
               void handleContinue();
             }}
-            style={styles.continueButton}>
+            style={[styles.continueButton, masariShadows.elevated]}>
             {isApplying ? (
               <ActivityIndicator size="small" color="#FFFFFF" />
             ) : (
-              <AppText variant="body" weight="700" style={styles.continueText}>
-                {isArabicPreview ? 'المتابعة' : 'Continue'}
-              </AppText>
+              <View style={styles.continueInner}>
+                <AppText variant="body" weight="700" style={styles.continueText}>
+                  {isArabicPreview ? 'المتابعة' : 'Continue'}
+                </AppText>
+                <Ionicons
+                  name={isArabicPreview ? 'arrow-back' : 'arrow-forward'}
+                  size={18}
+                  color="#FFFFFF"
+                />
+              </View>
             )}
           </TouchTarget>
 
@@ -176,46 +208,41 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: 24,
+    paddingVertical: 16,
   },
   column: {
     flex: 1,
     width: '100%',
-    maxWidth: 420,
+    maxWidth: 440,
     alignSelf: 'center',
   },
   topSpacer: {
-    flex: 0.85,
-    minHeight: 20,
+    flex: 0.7,
   },
   bottomSpacer: {
-    flex: 1.15,
-    minHeight: 28,
+    flex: 1,
+    minHeight: 24,
   },
   brandHeader: {
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
   },
   brandBadge: {
-    width: 56,
-    height: 56,
-    borderRadius: 16,
+    width: 88,
+    height: 88,
+    borderRadius: 24,
     backgroundColor: masariColors.surface,
     borderWidth: 1,
-    borderColor: masariColors.softLavender,
+    borderColor: masariColors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
   brandIcon: {
-    width: 36,
-    height: 36,
-  },
-  brandWordmark: {
-    color: masariColors.primary,
-    letterSpacing: 0.2,
+    width: 68,
+    height: 68,
   },
   titleBlock: {
-    marginTop: 22,
+    marginTop: 20,
     alignItems: 'center',
     gap: 8,
     paddingHorizontal: 8,
@@ -231,16 +258,22 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: masariColors.textSecondary,
     textAlign: 'center',
-    maxWidth: 320,
+    maxWidth: 340,
+  },
+  promptText: {
+    marginTop: 4,
+    color: masariColors.primary,
+    fontWeight: '600',
+    textAlign: 'center',
   },
   optionsList: {
-    marginTop: 28,
+    marginTop: 24,
     gap: 12,
   },
   optionCard: {
-    minHeight: 68,
-    borderRadius: 16,
-    paddingHorizontal: 18,
+    minHeight: 74,
+    borderRadius: masariRadii.lg,
+    paddingHorizontal: 16,
     paddingVertical: 14,
     backgroundColor: masariColors.surface,
     borderWidth: 1.5,
@@ -252,7 +285,20 @@ const styles = StyleSheet.create({
   },
   optionCardSelected: {
     borderColor: masariColors.primary,
-    backgroundColor: masariColors.softLavender,
+    backgroundColor: masariColors.softSage,
+  },
+  langPill: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: masariColors.surfaceSubtle,
+    borderWidth: 1,
+    borderColor: masariColors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  langPillText: {
+    color: masariColors.primary,
   },
   optionTextCol: {
     flex: 1,
@@ -279,13 +325,18 @@ const styles = StyleSheet.create({
     backgroundColor: masariColors.primary,
   },
   continueButton: {
-    marginTop: 28,
+    marginTop: 26,
     minHeight: 52,
     borderRadius: 14,
     backgroundColor: masariColors.primary,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 20,
+  },
+  continueInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   continueText: {
     color: '#FFFFFF',

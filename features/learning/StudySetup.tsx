@@ -498,36 +498,60 @@ export function StudySetup({
         </View>
       ) : null}
       {step < 2 ? (
-        <PrimaryButton
-          label={t('study.next')}
-          disabled={
-            goal.trim().length < 2 ||
-            !(prefs.daily_hours >= 0.25 && prefs.daily_hours <= 12)
-          }
-          onPress={() => setStep(step + 1)}
-        />
+        <View style={{ flexDirection: locale.rowDirection, gap: 10 }}>
+          {step > 0 ? (
+            <View style={{ flex: 1 }}>
+              <SecondaryButton
+                icon={locale.isRTL ? 'arrow-forward' : 'arrow-back'}
+                label={t('study.edit')}
+                disabled={generate.isPending}
+                onPress={() => {
+                  setKey(randomUUID());
+                  setStep(step - 1);
+                }}
+              />
+            </View>
+          ) : null}
+          <View style={{ flex: 1.4 }}>
+            <PrimaryButton
+              icon={locale.isRTL ? 'arrow-back' : 'arrow-forward'}
+              label={t('study.next')}
+              disabled={
+                goal.trim().length < 2 ||
+                !(prefs.daily_hours >= 0.25 && prefs.daily_hours <= 12)
+              }
+              onPress={() => setStep(step + 1)}
+            />
+          </View>
+        </View>
       ) : (
-        <PrimaryButton
-          label={t(initial ? 'study.savePreferences' : 'study.generate')}
-          loading={generate.isPending}
-          onPress={() => generate.mutate()}
-        />
+        <View style={{ flexDirection: locale.rowDirection, gap: 10 }}>
+          <View style={{ flex: 1 }}>
+            <SecondaryButton
+              icon={locale.isRTL ? 'arrow-forward' : 'arrow-back'}
+              label={t('study.edit')}
+              disabled={generate.isPending}
+              onPress={() => {
+                setKey(randomUUID());
+                setStep(step - 1);
+              }}
+            />
+          </View>
+          <View style={{ flex: 1.6 }}>
+            <PrimaryButton
+              icon="sparkles-outline"
+              label={t(initial ? 'study.savePreferences' : 'study.generate')}
+              loading={generate.isPending}
+              onPress={() => generate.mutate()}
+            />
+          </View>
+        </View>
       )}
       {initial ? (
         <SecondaryButton
           label={t('study.cancel')}
           disabled={generate.isPending}
           onPress={() => onOpen(initial.journey_id)}
-        />
-      ) : null}
-      {step > 0 ? (
-        <SecondaryButton
-          label={t('study.edit')}
-          disabled={generate.isPending}
-          onPress={() => {
-            setKey(randomUUID());
-            setStep(step - 1);
-          }}
         />
       ) : null}
     </>

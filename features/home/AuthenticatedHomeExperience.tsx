@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useQuery } from '@tanstack/react-query';
 import {
   Alert,
   FlatList,
@@ -24,6 +25,7 @@ import {
   CourseCard,
   EmptyState,
   ErrorState,
+  FeatureCard,
   FilterChip,
   IconButton,
   LoadingSkeleton,
@@ -32,6 +34,8 @@ import {
   SearchBar,
   SecondaryButton,
   SectionHeader,
+  StatCard,
+  StatusBadge,
   TouchTarget,
   type BottomNavDestination,
 } from '@/components/ui';
@@ -42,11 +46,13 @@ import {
   type VerifiedCourseRecommendationItem,
   type VerifiedOpportunityItem,
 } from '@/services/homepageApi';
+import { learningApi } from '@/services/learningApi';
 import { useStudentWorkspaceStore } from '@/store/useStudentWorkspaceStore';
 import {
   masariColors,
   masariLayout,
   masariRadii,
+  masariShadows,
 } from '@/styles/tokens';
 import type { MasariStudentProfile } from '@/types/onboarding';
 
@@ -140,6 +146,31 @@ export function AuthenticatedHomeExperience(): React.JSX.Element {
     (s) => s.loadInitialDashboard,
   );
   const refreshDashboard = useStudentWorkspaceStore((s) => s.refreshDashboard);
+
+  const journeysQuery = useQuery({
+    queryKey: ['study-journeys', userUid ?? ''],
+    queryFn: learningApi.list,
+    enabled: !!userUid,
+  });
+  const passportQuery = useQuery({
+    queryKey: ['skills-passport', userUid ?? ''],
+    queryFn: learningApi.passport,
+    enabled: !!userUid,
+  });
+  const journeysList = journeysQuery.data?.journeys ?? [];
+  const totalLessonsCount = journeysList.reduce(
+    (acc, j) => acc + (j.course_progress?.total_lessons ?? 0),
+    0,
+  );
+  const completedLessonsCount = journeysList.reduce(
+    (acc, j) => acc + (j.course_progress?.completed_lessons ?? 0),
+    0,
+  );
+  const overallLessonPct =
+    totalLessonsCount > 0
+      ? Math.round((completedLessonsCount / totalLessonsCount) * 100)
+      : 0;
+  const passportSkillsCount = passportQuery.data?.skills.length ?? 0;
 
   const switchTab = useCallback(
     (nextTab: BottomNavDestination) => {
@@ -536,11 +567,170 @@ export function AuthenticatedHomeExperience(): React.JSX.Element {
               </TouchTarget>
             ) : null}
 
-            <View style={{ backgroundColor: masariColors.softSage, borderRadius: 20, padding: 20, gap: 12 }}>
-              <AppText variant="caption" weight="700">{locale.isRTL ? 'مساحة التعلم' : 'Learning workspace'}</AppText>
-              <AppText accessibilityRole="header" variant="heading">{locale.isRTL ? 'خطوتك التعليمية التالية' : 'Your next learning step'}</AppText>
-              <AppText muted>{locale.isRTL ? 'اعثر على درسك التالي وموادك المحفوظة أو ابدأ رحلة جديدة.' : 'Find your next lesson and saved materials, or build a new plan.'}</AppText>
-              <PrimaryButton icon="book-outline" label={locale.isRTL ? 'افتح مساحة التعلم' : 'Open Learning'} onPress={() => switchTab('learning')} />
+            {/* SECTION 1: MUSTAQBALI-INSPIRED HERO COMMAND BANNER */}
+            <View style={[styles.mustaqbaliHero, masariShadows.elevated]}>
+              <View style={[styles.commandHeader, { flexDirection: rowDir }]}>
+                <View style={styles.heroPill}>
+                  <AppText variant="caption" weight="700" style={styles.heroPillText}>
+                    {t('mustaqbali.dashboard.heroBadge')}
+                  </AppText>
+                </View>
+              </View>
+
+              <AppText
+                variant="title"
+                weight="700"
+                style={[styles.heroBannerTitle, { textAlign: locale.textAlignStart }]}>
+                {t('home.welcomeBackTitle', { name: firstName })}
+              </AppText>
+              <AppText
+                variant="bodySmall"
+                style={[styles.heroBannerSub, { textAlign: locale.textAlignStart }]}>
+                {t('home.careerGoalLabel')}:{' '}
+                {profile?.preferred_roles?.[0] ||
+                  profile?.career_interests?.[0] ||
+                  t('home.careerGoalFallback')}
+              </AppText>
+
+              <View style={[styles.heroCtaRow, { flexDirection: rowDir }]}>
+                <TouchTarget
+                  accessibilityRole="button"
+                  accessibilityLabel={t('mustaqbali.dashboard.askCoach')}
+                  onPress={() => router.push({ pathname: '/(app)/guidance', params: { mode: 'text' } })}
+                  style={[styles.heroGoldBtn, { flexDirection: rowDir }]}>
+                  <Ionicons name="sparkles" size={16} color="#102A43" />
+                  <AppText variant="bodySmall" weight="700" style={{ color: '#102A43' }}>
+                    {t('mustaqbali.dashboard.askCoach')}
+                  </AppText>
+                </TouchTarget>
+                <TouchTarget
+                  accessibilityRole="button"
+                  accessibilityLabel={t('mustaqbali.dashboard.openRoadmap')}
+                  onPress={() => router.push('/(app)/roadmap')}
+                  style={[styles.heroGhostBtn, { flexDirection: rowDir }]}>
+                  <Ionicons name="map-outline" size={16} color={masariColors.white} />
+                  <AppText variant="bodySmall" weight="700" style={{ color: masariColors.white }}>
+                    {t('mustaqbali.dashboard.openRoadmap')}
+                  </AppText>
+                </TouchTarget>
+              </View>
+            </View>
+
+            {/* SECTION 1B: REAL SUMMARY STATS GRID */}
+            <View style={[styles.statsRow, { flexDirection: rowDir }]}>
+              <StatCard
+                icon="checkmark-circle-outline"
+                tone="primary"
+                value={totalLessonsCount > 0 ? `${overallLessonPct}%` : String(completedLessonsCount)}
+                label={t('mustaqbali.dashboard.summaryProgress')}
+                onPress={() => switchTab('learning')}
+              />
+              <StatCard
+                icon="ribbon-outline"
+                tone="violet"
+                value={String(passportSkillsCount)}
+                label={t('mustaqbali.dashboard.summarySkills')}
+                onPress={() => router.push('/(app)/skills-passport')}
+              />
+              <StatCard
+                icon="bookmark-outline"
+                tone="success"
+                value={String(savedOpportunities.length)}
+                label={t('mustaqbali.dashboard.summarySaved')}
+                onPress={() => openExploreDestination({ savedOnly: true })}
+              />
+            </View>
+
+            {/* SECTION 2: CONTINUE LEARNING */}
+            <View style={styles.learningHeroCard}>
+              <View style={[styles.commandHeader, { flexDirection: rowDir }]}>
+                <View style={styles.flexOne}>
+                  <AppText variant="caption" weight="700" style={{ color: masariColors.primary, textAlign: locale.textAlignStart }}>
+                    {locale.isRTL ? 'مساحة التعلم' : 'Learning workspace'}
+                  </AppText>
+                  <AppText accessibilityRole="header" variant="title" weight="700" style={{ textAlign: locale.textAlignStart }}>
+                    {locale.isRTL ? 'خطوتك التعليمية التالية' : 'Your next learning step'}
+                  </AppText>
+                </View>
+                <StatusBadge tone="primary" icon="school-outline" label={t('home.navLearning')} />
+              </View>
+              <AppText muted style={{ textAlign: locale.textAlignStart }}>
+                {locale.isRTL
+                  ? 'اعثر على درسك التالي وموادك المحفوظة أو ابدأ رحلة جديدة.'
+                  : 'Find your next lesson and saved materials, or build a new plan.'}
+              </AppText>
+              <PrimaryButton
+                icon="book-outline"
+                label={locale.isRTL ? 'افتح مساحة التعلم' : 'Open Learning'}
+                onPress={() => switchTab('learning')}
+              />
+            </View>
+
+            {/* SECTION 2B: QUICK AI TOOLS */}
+            <View style={styles.sectionBlock}>
+              <SectionHeader title={t('home.quickToolsTitle')} />
+              <View style={[styles.toolsGrid, { flexDirection: rowDir }]}>
+                <View style={styles.toolCell}>
+                  <FeatureCard
+                    icon="chatbubbles-outline"
+                    tone="primary"
+                    title={t('home.guidanceAction')}
+                    description={t('home.guidanceDesc')}
+                    actionLabel={t('home.guidanceChat')}
+                    onPress={() => router.push({ pathname: '/(app)/guidance', params: { mode: 'text' } })}
+                  />
+                </View>
+                <View style={styles.toolCell}>
+                  <FeatureCard
+                    icon="school-outline"
+                    tone="success"
+                    title={t('home.learningPlanAction')}
+                    description={t('home.learningPlanDesc')}
+                    actionLabel={t('home.navLearning')}
+                    onPress={() => router.push('/(app)/learning-journey')}
+                  />
+                </View>
+                <View style={styles.toolCell}>
+                  <FeatureCard
+                    icon="mic-outline"
+                    tone="violet"
+                    title={t('home.interviewAction')}
+                    description={t('home.interviewDesc')}
+                    actionLabel={t('home.interviewAction')}
+                    onPress={() => router.push('/(app)/interviews')}
+                  />
+                </View>
+                <View style={styles.toolCell}>
+                  <FeatureCard
+                    icon="ribbon-outline"
+                    tone="primary"
+                    title={t('home.passportTitle')}
+                    description={t('home.passportDesc')}
+                    actionLabel={t('home.passportTitle')}
+                    onPress={() => router.push('/(app)/skills-passport')}
+                  />
+                </View>
+                <View style={styles.toolCell}>
+                  <FeatureCard
+                    icon="compass-outline"
+                    tone="violet"
+                    title={t('home.opportunitiesDiscoverTitle')}
+                    description={t('home.opportunitiesDiscoverDesc')}
+                    actionLabel={t('home.navExplore')}
+                    onPress={() => openExploreDestination({ savedOnly: false })}
+                  />
+                </View>
+                <View style={styles.toolCell}>
+                  <FeatureCard
+                    icon="person-outline"
+                    tone="neutral"
+                    title={t('home.resumeProfileTitle')}
+                    description={t('home.resumeProfileDesc')}
+                    actionLabel={t('home.navProfile')}
+                    onPress={() => openProfileDestination({ section: 'overview' })}
+                  />
+                </View>
+              </View>
             </View>
 
             {/* SECTION 3: RECOMMENDED OPPORTUNITIES */}
@@ -960,10 +1150,20 @@ export function AuthenticatedHomeExperience(): React.JSX.Element {
                   </View>
                 </View>
 
-                <View style={styles.researchPanel}>
-                  <AppText variant="body" weight="700" accessibilityRole="header" style={{ textAlign: locale.textAlignStart }}>
-                    {t('home.researchTitle')}
-                  </AppText>
+                <View style={[styles.researchPanel, masariShadows.card]}>
+                  <View style={[styles.commandHeader, { flexDirection: rowDir }]}>
+                    <View style={styles.researchIconWrap}>
+                      <Ionicons name="sparkles" size={18} color={masariColors.violet} />
+                    </View>
+                    <View style={styles.flexOne}>
+                      <AppText variant="body" weight="700" accessibilityRole="header" style={{ textAlign: locale.textAlignStart }}>
+                        {t('home.researchTitle')}
+                      </AppText>
+                    </View>
+                    {researchAvailable ? (
+                      <StatusBadge tone="violet" label={String(research.items.length)} />
+                    ) : null}
+                  </View>
                   <AppText variant="bodySmall" muted style={{ textAlign: locale.textAlignStart }}>
                     {t('home.researchDescription')}
                   </AppText>
@@ -1469,6 +1669,110 @@ const styles = StyleSheet.create({
     paddingHorizontal: masariLayout.screenPaddingX,
     paddingVertical: 20,
     gap: masariLayout.sectionGap,
+  },
+  mustaqbaliHero: {
+    backgroundColor: '#0E4844',
+    borderRadius: masariRadii.xl,
+    padding: 20,
+    gap: 10,
+  },
+  heroPill: {
+    borderRadius: masariRadii.pill,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  heroPillText: {
+    color: '#E7C882',
+    fontSize: 11,
+  },
+  heroStrengthPill: {
+    borderRadius: masariRadii.pill,
+    backgroundColor: 'rgba(255, 255, 255, 0.10)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  heroStrengthText: {
+    color: masariColors.white,
+    fontSize: 11,
+  },
+  heroBannerTitle: {
+    color: masariColors.white,
+  },
+  heroBannerSub: {
+    color: 'rgba(255, 255, 255, 0.85)',
+  },
+  heroCtaRow: {
+    flexWrap: 'wrap',
+    gap: 10,
+    marginTop: 4,
+  },
+  heroGoldBtn: {
+    borderRadius: masariRadii.md,
+    backgroundColor: '#D4AF67',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    alignItems: 'center',
+    gap: 6,
+  },
+  heroGhostBtn: {
+    borderRadius: masariRadii.md,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.28)',
+    backgroundColor: 'rgba(255, 255, 255, 0.10)',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    alignItems: 'center',
+    gap: 6,
+  },
+  commandCard: {
+    backgroundColor: masariColors.surface,
+    borderRadius: masariRadii.lg,
+    borderWidth: 1,
+    borderColor: masariColors.border,
+    padding: 16,
+    gap: 14,
+  },
+  commandHeader: {
+    alignItems: 'center',
+    gap: 10,
+  },
+  commandIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: masariColors.softSage,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  commandEditBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: masariColors.surfaceSubtle,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statsRow: {
+    gap: 10,
+  },
+  toolsGrid: {
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: 10,
+  },
+  toolCell: {
+    width: '48.5%',
+  },
+  researchIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: masariColors.softLavender,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
   },
   surfaceCard: {
     backgroundColor: masariColors.surface,

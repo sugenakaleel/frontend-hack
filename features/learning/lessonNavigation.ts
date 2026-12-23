@@ -2,8 +2,14 @@ import type { Detail, Summary } from '@/services/learningApi';
 
 export type LessonVisit = { jid: string; tid: string };
 export const learningHome = { pathname: '/(app)', params: { tab: 'learning' } } as const;
-export const overviewRoute = (id: string) => ({ pathname: '/(app)/learning-journey', params: { id } } as const);
-export const lessonRoute = (jid: string, tid: string) => ({ pathname: '/(app)/learning-lesson', params: { jid, tid } } as const);
+export const overviewRoute = (id: string, panel?: string) => ({
+  pathname: '/(app)/learning-journey',
+  params: panel ? { id, panel } : { id },
+} as const);
+export const lessonRoute = (jid: string, tid: string, fromPanel?: string) => ({
+  pathname: '/(app)/learning-lesson',
+  params: fromPanel ? { jid, tid, fromPanel } : { jid, tid },
+} as const);
 export function primaryJourney(journeys: Summary[], last?: LessonVisit | null) {
   const active = journeys.filter(j => j.status === 'active');
   return active.find(j => j.journey_id === last?.jid) ?? active.find(j => j.generation_status === 'ready') ?? active[0] ?? journeys[0];

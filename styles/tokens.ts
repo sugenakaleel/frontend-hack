@@ -85,6 +85,23 @@ export const masariLayout = {
   bottomNavHeight: 64,
 } as const;
 
+export const masariShadows = {
+  card: {
+    shadowColor: '#104B49',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  elevated: {
+    shadowColor: '#104B49',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 14,
+    elevation: 4,
+  },
+} as const;
+
 /**
  * Dedicated light, contemporary career-tech palette for the unauthenticated
  * Masari login experience (preserved for existing automated checks).

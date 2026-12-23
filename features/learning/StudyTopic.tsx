@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Linking, Pressable, View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
@@ -10,7 +11,7 @@ import { canSubmitAttempt, initialAttempt, reviewQuestions, updateAttempt, type 
 import * as Sharing from 'expo-sharing';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { AppText, SecondaryButton, FilterChip } from '@/components/ui';
+import { AppText, FilterChip, SecondaryButton, StatusBadge } from '@/components/ui';
 import { useAppLocale } from '@/hooks/useAppLocale';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import {
@@ -22,8 +23,7 @@ import {
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { StudyInput } from './StudySetup';
 import { ApiClientError, apiClient } from '@/services/apiClient';
-import { topicTaskProgress } from './learningProgress';
-import { useLearningCopy } from './learningCopy';
+import { masariColors, masariRadii, masariShadows } from '@/styles/tokens';
 
 function generationErrorMessage(
   error: unknown,
@@ -346,23 +346,46 @@ export function MaterialView({
     </View>
   );
 }
+const TOPIC_TOOL_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
+  notes: 'document-text-outline',
+  slides: 'easel-outline',
+  mind_map: 'git-network-outline',
+  video: 'videocam-outline',
+  flashcards: 'albums-outline',
+  quiz: 'help-circle-outline',
+  coding: 'code-slash-outline',
+  project: 'briefcase-outline',
+  tutor: 'chatbubble-ellipses-outline',
+};
+
 export function StudyTopic({
   owner,
   journey,
-  topic, initialSection, initialTool,
+  topic,
+  initialSection,
+  initialTool,
+  onAskLesson,
+  onOpenStudio,
 }: {
   owner: string;
   journey: Detail;
   topic: Topic;
-  initialSection?: string; initialTool?: string;
+  initialSection?: string;
+  initialTool?: string;
+  onAskLesson?: () => void;
+  onOpenStudio?: () => void;
 }) {
   const { t } = useTranslation();
   const locale = useAppLocale();
   const theme = useAppTheme();
   const client = useQueryClient();
   const [question, setQuestion] = useState('');
-  const copy = useLearningCopy();
-  const [section, setSection] = useState(initialSection === 'tools' ? 'tools' : 'lesson');
+  const [section, setSection] = useState<'learn' | 'practice' | 'resources' | 'tools'>(() => {
+    if (initialSection === 'tools') return 'tools';
+    if (initialSection === 'resources') return 'resources';
+    if (initialSection === 'practice') return 'practice';
+    return 'learn';
+  });
   const [selected, setSelected] = useState(['slides','mind_map','flashcards','quiz','tutor','project','video',...(topic.coding_relevant?['coding']:[])].includes(initialTool ?? '') ? initialTool! : 'notes');
   const [duration, setDuration] = useState(10);
   const [style, setStyle] = useState('friendly_tutor');
@@ -370,10 +393,6 @@ export function StudyTopic({
   const [language, setLanguage] = useState(journey.preferences.language);
   const [requestKey, setRequestKey] = useState(() => randomUUID());
   const refreshRequestKey = () => setRequestKey(randomUUID());
-  const progress = topicTaskProgress(
-    [...journey.history, ...(journey.current_week ? [journey.current_week] : [])],
-    topic.id,
-  );
   const allTopics = journey.curriculum?.modules.flatMap((module) => module.topics) ?? [];
   const prerequisites = allTopics
     .filter((item) => topic.prerequisite_ids.includes(item.id))
@@ -415,61 +434,207 @@ export function StudyTopic({
   const topicMaterials = journey.materials.filter(
     (material) => material.topic === topic.id && material.kind !== 'attempt',
   );
+  const availableTools = [
+    'notes',
+    'slides',
+    'mind_map',
+    'video',
+    'flashcards',
+    'quiz',
+    ...(topic.coding_relevant ? ['coding'] : []),
+    'project',
+    'tutor',
+  ];
+  const generatedKinds = new Set<string>(topicMaterials.map((m) => m.kind));
+
   return (
-    <View style={{ gap: 10 }}>
-      <AppText variant="heading" accessibilityRole="header">{topic.title}</AppText>
-      <View style={{flexDirection:locale.rowDirection, flexWrap:'wrap', gap:8}}>{['lesson','tools','resources'].map((key,i)=><FilterChip key={key} label={[copy.lesson,copy.tools,copy.resources][i]!} selected={section===key} onPress={()=>setSection(key)}/>)}</View>
-      {section==='lesson' && <>
-      <AppText>{topic.description}</AppText>
-      <AppText variant="caption">
-        {t(`study.${topic.difficulty}`)} ·{' '}
-        {t('study.estimatedMinutes', { n: topic.estimated_minutes })}
-      </AppText>
-      <AppText>
-        {t('study.outcome')}: {topic.outcome}
-      </AppText>
-      {prerequisites.length ? (
-        <AppText>
-          {t('study.prerequisites')}: {prerequisites.join(' · ')}
-        </AppText>
-      ) : null}
-      <AppText weight="600">
-        {progress.total
-          ? t('study.topicProgressSummary', progress)
-          : t('study.noTopicProgress')}
-      </AppText>
-      {[
-        topic.subtopics,
-        topic.objectives,
-        topic.exercises,
-        [topic.assessment],
-      ].map((group, i) => (
-        <View
-          key={i}
-          style={{
-            padding: 12,
-            gap: 6,
-            borderRadius: 14,
-            backgroundColor: theme.colors.surface,
-            borderWidth: 1,
-            borderColor: theme.colors.border,
-          }}
-        >
-          <AppText weight="600">
-            {t(
-              `study.${['subtopics', 'objectives', 'exercises', 'assessment'][i]}`,
-            )}
-          </AppText>
-          {group.map((text, n) => (
-            <AppText key={n}>
-              {group.length > 1 ? `${n + 1}. ` : ''}
-              {text}
+    <View style={{ gap: 14 }}>
+      <View style={{ flexDirection: locale.rowDirection, flexWrap: 'wrap', gap: 8 }}>
+        {(
+          [
+            { key: 'learn', label: t('study.learnTab') },
+            { key: 'practice', label: t('study.practiceTab') },
+            { key: 'resources', label: t('study.resourcesTab') },
+            { key: 'tools', label: t('study.studyToolsTab') },
+          ] as const
+        ).map((tab) => (
+          <FilterChip
+            key={tab.key}
+            label={tab.label}
+            selected={section === tab.key}
+            onPress={() => setSection(tab.key)}
+          />
+        ))}
+      </View>
+
+      {section === 'learn' && (
+        <View style={{ gap: 12 }}>
+          <View
+            style={[
+              {
+                padding: 16,
+                gap: 10,
+                borderRadius: masariRadii.lg,
+                backgroundColor: theme.colors.surface,
+                borderWidth: 1,
+                borderColor: masariColors.border,
+              },
+              masariShadows.card,
+            ]}>
+            <AppText style={{ textAlign: locale.textAlignStart }}>{topic.description}</AppText>
+            <View
+              style={{
+                padding: 12,
+                borderRadius: masariRadii.md,
+                backgroundColor: masariColors.softSage,
+                gap: 4,
+              }}>
+              <AppText variant="caption" weight="700" style={{ color: masariColors.primary, textAlign: locale.textAlignStart }}>
+                {t('study.outcome')}
+              </AppText>
+              <AppText variant="bodySmall" style={{ textAlign: locale.textAlignStart }}>
+                {topic.outcome}
+              </AppText>
+            </View>
+            {prerequisites.length ? (
+              <AppText variant="bodySmall" muted style={{ textAlign: locale.textAlignStart }}>
+                {t('study.prerequisites')}: {prerequisites.join(' · ')}
+              </AppText>
+            ) : null}
+          </View>
+
+          {[
+            { key: 'subtopics', items: topic.subtopics },
+            { key: 'objectives', items: topic.objectives },
+          ]
+            .filter((group) => group.items.length > 0)
+            .map((group) => (
+              <View
+                key={group.key}
+                style={[
+                  {
+                    padding: 16,
+                    gap: 8,
+                    borderRadius: masariRadii.lg,
+                    backgroundColor: theme.colors.surface,
+                    borderWidth: 1,
+                    borderColor: masariColors.border,
+                  },
+                  masariShadows.card,
+                ]}>
+                <AppText variant="subtitle" weight="700" style={{ textAlign: locale.textAlignStart }}>
+                  {t(`study.${group.key}`)}
+                </AppText>
+                {group.items.map((text, n) => (
+                  <AppText key={n} variant="bodySmall" style={{ textAlign: locale.textAlignStart }}>
+                    {group.items.length > 1 ? `${n + 1}. ` : ''}
+                    {text}
+                  </AppText>
+                ))}
+              </View>
+            ))}
+
+          <View style={{ flexDirection: locale.rowDirection, gap: 8, flexWrap: 'wrap' }}>
+            <SecondaryButton
+              compact
+              icon="code-slash-outline"
+              label={t('study.practiceTab')}
+              onPress={() => setSection('practice')}
+            />
+            {onAskLesson ? (
+              <SecondaryButton
+                compact
+                icon="chatbubble-outline"
+                label={t('study.askLesson')}
+                onPress={onAskLesson}
+              />
+            ) : null}
+          </View>
+        </View>
+      )}
+
+      {section === 'practice' && (
+        <View style={{ gap: 12 }}>
+          <View
+            style={[
+              {
+                padding: 16,
+                gap: 8,
+                borderRadius: masariRadii.lg,
+                backgroundColor: theme.colors.surface,
+                borderWidth: 1,
+                borderColor: masariColors.border,
+              },
+              masariShadows.card,
+            ]}>
+            <AppText variant="subtitle" weight="700" style={{ textAlign: locale.textAlignStart }}>
+              {t('study.exercises')}
             </AppText>
+            {topic.exercises.map((text, n) => (
+              <AppText key={n} variant="bodySmall" style={{ textAlign: locale.textAlignStart }}>
+                {topic.exercises.length > 1 ? `${n + 1}. ` : ''}
+                {text}
+              </AppText>
+            ))}
+          </View>
+
+          <View
+            style={[
+              {
+                padding: 16,
+                gap: 8,
+                borderRadius: masariRadii.lg,
+                backgroundColor: theme.colors.surface,
+                borderWidth: 1,
+                borderColor: masariColors.border,
+              },
+              masariShadows.card,
+            ]}>
+            <AppText variant="subtitle" weight="700" style={{ textAlign: locale.textAlignStart }}>
+              {t('study.assessment')}
+            </AppText>
+            <AppText variant="bodySmall" style={{ textAlign: locale.textAlignStart }}>
+              {topic.assessment}
+            </AppText>
+            <View style={{ flexDirection: locale.rowDirection, flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+              <SecondaryButton
+                compact
+                icon="help-circle-outline"
+                label={t('study.quiz')}
+                onPress={() => {
+                  setSelected('quiz');
+                  refreshRequestKey();
+                  setSection('tools');
+                }}
+              />
+              {topic.coding_relevant ? (
+                <SecondaryButton
+                  compact
+                  icon="code-slash-outline"
+                  label={t('study.coding')}
+                  onPress={() => {
+                    setSelected('coding');
+                    refreshRequestKey();
+                    setSection('tools');
+                  }}
+                />
+              ) : null}
+            </View>
+          </View>
+
+          {topicMaterials.filter((m) => m.kind === 'quiz' || m.kind === 'coding' || m.kind === 'flashcards').map((m) => (
+            <MaterialLinks
+              key={m.id}
+              item={m}
+              topicTitle={topic.title}
+              owner={owner}
+              jid={journey.journey_id}
+            />
           ))}
         </View>
-      ))}
-      <SecondaryButton label={copy.tools} icon="construct-outline" onPress={()=>setSection('tools')} /></>}
-      {section==='resources' && <><AppText variant="subtitle">{t('study.resources')}</AppText>
+      )}
+
+      {section==='resources' && <><AppText variant="subtitle" weight="700" style={{ textAlign: locale.textAlignStart }}>{t('study.resources')}</AppText>
       {resources.isError ? (
         <SecondaryButton
           label={t('study.retry')}
@@ -575,18 +740,102 @@ export function StudyTopic({
         <AppText>{t('study.loading')}</AppText>
       )}
       </>}
-      {section==='tools' && <><AppText variant="subtitle">{t('study.toolsHeading')}</AppText>
-      {[
-        { name: copy.understand, tools: ['notes','slides','mind_map','video'] },
-        { name: copy.practice, tools: ['flashcards','quiz',...(topic.coding_relevant ? ['coding'] : [])] },
-        { name: copy.apply, tools: ['project','tutor'] },
-      ].map(group => <View key={group.name} style={{gap:6}}><AppText variant="caption" muted weight="700">{group.name}</AppText><View style={{flexDirection:locale.rowDirection,flexWrap:'wrap',gap:6}}>
-        {group.tools.map(k => <FilterChip key={k} label={t(`study.${k}`)} selected={selected===k} onPress={()=>{setSelected(k);refreshRequestKey();}}/>)}
-      </View></View>)}
-      {topicMaterials.filter(m=>m.kind===selected).map(m=><MaterialLinks key={m.id} item={m} topicTitle={topic.title} owner={owner} jid={journey.journey_id}/>)}
-      <AppText variant="caption" muted>
-        {t(`study.toolHelp.${selected}`)}
-      </AppText>
+      {section === 'tools' && (
+        <View style={{ gap: 12 }}>
+          <View style={{ flexDirection: locale.rowDirection, flexWrap: 'wrap', gap: 8 }}>
+            {onAskLesson ? (
+              <SecondaryButton
+                compact
+                icon="chatbubble-outline"
+                label={t('study.askLesson')}
+                onPress={onAskLesson}
+              />
+            ) : null}
+            {onOpenStudio ? (
+              <SecondaryButton
+                compact
+                icon="sparkles-outline"
+                label={t('study.openStudio')}
+                onPress={onOpenStudio}
+              />
+            ) : null}
+          </View>
+
+          <AppText variant="subtitle" weight="700" style={{ textAlign: locale.textAlignStart }}>
+            {t('study.toolsHeading')}
+          </AppText>
+
+          <View
+            style={{
+              flexDirection: locale.rowDirection,
+              flexWrap: 'wrap',
+              justifyContent: 'space-between',
+              rowGap: 10,
+            }}>
+            {availableTools.map((k) => {
+              const isSelected = selected === k;
+              const isReady = generatedKinds.has(k);
+              return (
+                <Pressable
+                  key={k}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
+                  onPress={() => {
+                    setSelected(k);
+                    refreshRequestKey();
+                  }}
+                  style={[
+                    {
+                      width: '48.5%',
+                      padding: 12,
+                      borderRadius: masariRadii.md,
+                      borderWidth: isSelected ? 1.5 : 1,
+                      borderColor: isSelected ? masariColors.primary : masariColors.border,
+                      backgroundColor: isSelected ? masariColors.softSage : masariColors.surface,
+                      gap: 8,
+                    },
+                    masariShadows.card,
+                  ]}>
+                  <View style={{ flexDirection: locale.rowDirection, alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                    <View
+                      style={{
+                        width: 34,
+                        height: 34,
+                        borderRadius: 10,
+                        backgroundColor: isSelected ? masariColors.surface : masariColors.surfaceSubtle,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}>
+                      <Ionicons
+                        name={TOPIC_TOOL_ICONS[k] ?? 'construct-outline'}
+                        size={18}
+                        color={masariColors.primary}
+                      />
+                    </View>
+                    {isReady ? (
+                      <StatusBadge tone="success" label={t('study.toolAvailable')} />
+                    ) : null}
+                  </View>
+                  <AppText variant="bodySmall" weight="700" style={{ textAlign: locale.textAlignStart }}>
+                    {t(`study.${k}`)}
+                  </AppText>
+                  <AppText variant="caption" muted numberOfLines={2} style={{ textAlign: locale.textAlignStart }}>
+                    {t(`study.toolHelp.${k}`)}
+                  </AppText>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {topicMaterials.filter((m) => m.kind === selected).map((m) => (
+            <MaterialLinks
+              key={m.id}
+              item={m}
+              topicTitle={topic.title}
+              owner={owner}
+              jid={journey.journey_id}
+            />
+          ))}
       {selected === 'tutor' ? (
         <StudyInput
           label={t('study.question')}
@@ -673,7 +922,8 @@ export function StudyTopic({
       {(mutation.data && !topicMaterials.some(m => m.id === mutation.data.id) ? [mutation.data] : []).map(material => (
         <MaterialLinks key={material.id} item={material} topicTitle={topic.title} owner={owner} jid={journey.journey_id} />
       ))}
-      </>}
+        </View>
+      )}
     </View>
   );
 }

@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,14 +10,28 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppText } from '@/components/ui';
+import { AppText, StatusBadge } from '@/components/ui';
 import {
   GoogleSignInButton,
   MasariBrandArtwork,
   useAuth,
 } from '@/features';
 import { useAppLocale } from '@/hooks/useAppLocale';
-import { loginScreenPalette } from '@/styles/tokens';
+import {
+  loginScreenPalette,
+  masariColors,
+  masariRadii,
+  masariShadows,
+} from '@/styles/tokens';
+
+const VALUE_PROPS: readonly {
+  readonly icon: keyof typeof Ionicons.glyphMap;
+  readonly key: string;
+}[] = [
+  { icon: 'compass-outline', key: 'auth.valuePropCareer' },
+  { icon: 'book-outline', key: 'auth.valuePropLearning' },
+  { icon: 'mic-outline', key: 'auth.valuePropInterviews' },
+];
 
 export default function MasariLoginScreen(): React.JSX.Element {
   const { t } = useTranslation('common');
@@ -26,7 +41,7 @@ export default function MasariLoginScreen(): React.JSX.Element {
 
   const isCompactWidth = width < 360;
   const isShortHeight = height < 700;
-  const horizontalMargin = isCompactWidth ? 20 : 24;
+  const horizontalMargin = isCompactWidth ? 18 : 24;
 
   return (
     <SafeAreaView
@@ -45,17 +60,25 @@ export default function MasariLoginScreen(): React.JSX.Element {
           <View
             style={[
               styles.topSpacer,
-              { minHeight: isShortHeight ? 14 : 24 },
+              { minHeight: isShortHeight ? 10 : 20 },
             ]}
           />
 
           <View style={styles.heroCluster}>
             <MasariBrandArtwork accessibilityLabel="Masari mascot and logo" />
 
+            <View style={styles.badgeRow}>
+              <StatusBadge
+                tone="primary"
+                icon="sparkles-outline"
+                label={t('auth.badgeUae')}
+              />
+            </View>
+
             <View
               style={[
                 styles.copySection,
-                { marginTop: isShortHeight ? 10 : 16 },
+                { marginTop: isShortHeight ? 8 : 12 },
               ]}>
               <AppText
                 variant="heading"
@@ -64,8 +87,8 @@ export default function MasariLoginScreen(): React.JSX.Element {
                 style={[
                   styles.headingText,
                   {
-                    fontSize: isCompactWidth || isShortHeight ? 25 : 28,
-                    lineHeight: isCompactWidth || isShortHeight ? 32 : 36,
+                    fontSize: isCompactWidth || isShortHeight ? 24 : 28,
+                    lineHeight: isCompactWidth || isShortHeight ? 30 : 36,
                     letterSpacing: locale.isRTL ? 0 : -0.4,
                   },
                 ]}>
@@ -78,25 +101,60 @@ export default function MasariLoginScreen(): React.JSX.Element {
                 style={[
                   styles.subtitleText,
                   {
-                    fontSize: isCompactWidth || isShortHeight ? 15 : 16,
-                    lineHeight: isCompactWidth || isShortHeight ? 22 : 24,
+                    fontSize: isCompactWidth || isShortHeight ? 14 : 16,
+                    lineHeight: isCompactWidth || isShortHeight ? 20 : 24,
                   },
                 ]}>
                 {t('auth.welcomeSubtitle')}
               </AppText>
             </View>
 
+            <View style={[styles.highlightsCard, masariShadows.card]}>
+              {VALUE_PROPS.map((item) => (
+                <View
+                  key={item.key}
+                  style={[styles.highlightRow, { flexDirection: locale.rowDirection }]}>
+                  <View style={styles.highlightIconWrap}>
+                    <Ionicons
+                      name={item.icon}
+                      size={17}
+                      color={masariColors.primary}
+                    />
+                  </View>
+                  <AppText
+                    variant="bodySmall"
+                    weight="500"
+                    style={[
+                      styles.highlightText,
+                      { textAlign: locale.textAlignStart },
+                    ]}>
+                    {t(item.key)}
+                  </AppText>
+                </View>
+              ))}
+            </View>
+
             <View
               style={[
                 styles.actionSection,
-                { marginTop: isShortHeight ? 26 : 36 },
+                { marginTop: isShortHeight ? 18 : 24 },
               ]}>
               {actionError !== null ? (
                 <View
                   accessibilityRole="alert"
                   accessibilityLiveRegion="polite"
-                  style={styles.errorBanner}>
-                  <AppText variant="bodySmall" style={styles.errorText}>
+                  style={[styles.errorBanner, { flexDirection: locale.rowDirection }]}>
+                  <Ionicons
+                    name="alert-circle-outline"
+                    size={18}
+                    color={loginScreenPalette.dangerText}
+                  />
+                  <AppText
+                    variant="bodySmall"
+                    style={[
+                      styles.errorText,
+                      { textAlign: locale.textAlignStart },
+                    ]}>
                     {t(actionError.messageKey, {
                       defaultValue: actionError.fallbackMessage,
                     })}
@@ -118,14 +176,14 @@ export default function MasariLoginScreen(): React.JSX.Element {
           <View
             style={[
               styles.bottomSpacer,
-              { minHeight: isShortHeight ? 20 : 32 },
+              { minHeight: isShortHeight ? 14 : 24 },
             ]}
           />
 
           <View
             style={[
               styles.footerSection,
-              { paddingBottom: isShortHeight ? 8 : 14 },
+              { paddingBottom: isShortHeight ? 10 : 16 },
             ]}>
             <AppText
               variant="caption"
@@ -151,18 +209,21 @@ const styles = StyleSheet.create({
   column: {
     flex: 1,
     width: '100%',
-    maxWidth: 420,
+    maxWidth: 440,
     alignSelf: 'center',
   },
   topSpacer: {
-    flex: 0.9,
+    flex: 0.6,
   },
   bottomSpacer: {
-    flex: 1.1,
+    flex: 0.8,
   },
   heroCluster: {
     width: '100%',
     alignItems: 'center',
+  },
+  badgeRow: {
+    marginTop: 10,
   },
   copySection: {
     alignItems: 'center',
@@ -175,12 +236,40 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   subtitleText: {
-    marginTop: 10,
-    maxWidth: 316,
+    marginTop: 8,
+    maxWidth: 328,
     color: loginScreenPalette.textSecondary,
     fontWeight: '400',
     textAlign: 'center',
     includeFontPadding: false,
+  },
+  highlightsCard: {
+    width: '100%',
+    maxWidth: 380,
+    marginTop: 18,
+    backgroundColor: masariColors.surface,
+    borderRadius: masariRadii.lg,
+    borderWidth: 1,
+    borderColor: masariColors.border,
+    padding: 14,
+    gap: 10,
+  },
+  highlightRow: {
+    alignItems: 'center',
+    gap: 10,
+  },
+  highlightIconWrap: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: masariColors.softSage,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  highlightText: {
+    flex: 1,
+    color: masariColors.textPrimary,
   },
   actionSection: {
     width: '100%',
@@ -195,10 +284,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 12,
+    alignItems: 'flex-start',
+    gap: 10,
   },
   errorText: {
+    flex: 1,
     color: loginScreenPalette.dangerText,
-    textAlign: 'center',
     fontWeight: '500',
   },
   footerSection: {

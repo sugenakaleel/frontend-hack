@@ -4,6 +4,7 @@ export * from './BottomNavigation';
 export * from './Buttons';
 export * from './CatalogCards';
 export * from './CompletionIndicator';
+export * from './DashboardCards';
 export * from './FeedbackStates';
 export * from './ProfileComponents';
 export * from './ScreenContainer';
