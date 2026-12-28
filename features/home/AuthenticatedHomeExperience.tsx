@@ -1,10 +1,10 @@
+import { workspaceAlert as Alert } from '@/lib/workspaceAlert';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import {
-  Alert,
   FlatList,
   Linking,
   Modal,

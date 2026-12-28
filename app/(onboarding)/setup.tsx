@@ -1,3 +1,4 @@
+import { MasariLiveAudio } from '@/modules/masari-live-audio';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -68,6 +69,10 @@ function ProfileGate(): React.JSX.Element {
               ? '/(onboarding)/photo'
               : '/(app)',
           );
+          return;
+        }
+        if (!MasariLiveAudio.isAvailable()) {
+          router.replace('/(onboarding)/manual');
           return;
         }
         setStatusLoadError(null);
@@ -189,7 +194,7 @@ function ProfileGate(): React.JSX.Element {
                   variant="bodySmall"
                   weight="600"
                   style={styles.loadingText}>
-                  {t('onboarding.statusCheckingProfile')}
+                  {t(MasariLiveAudio.isAvailable() ? 'onboarding.statusCheckingProfile' : 'study.loading')}
                 </AppText>
               </View>
             )}

@@ -1,3 +1,4 @@
+import { MasariLiveAudio } from '@/modules/masari-live-audio';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -105,7 +106,7 @@ export default function ManualOnboardingScreen(): React.JSX.Element {
       <AppHeader
         title={t('onboarding.manualHeaderTitle')}
         showBrandMark
-        onBack={() => router.replace('/(onboarding)/setup')}
+        onBack={MasariLiveAudio.isAvailable() ? () => router.replace('/(onboarding)/setup') : undefined}
         backLabel={t('onboarding.resumeVoiceButton')}
       />
       <ScrollView
@@ -144,9 +145,7 @@ export default function ManualOnboardingScreen(): React.JSX.Element {
                 onProfileSynced={handleProfileUpdate}
               />
             }
-            onResumeVoiceCall={() => {
-              router.replace('/(onboarding)/setup?autoCall=1');
-            }}
+            onResumeVoiceCall={MasariLiveAudio.isAvailable() ? () => router.replace('/(onboarding)/setup?autoCall=1') : undefined}
             onProfileSaved={handleProfileUpdate}
             onOnboardingCompleted={(completedProfile) => {
               handleProfileUpdate(completedProfile);

@@ -8,6 +8,17 @@ import {
   type NativeGoogleSignInSdkAdapter,
 } from '@/services/nativeGoogleSignInCore';
 import type { AppLanguage } from '@/types/i18n';
+import type { MasariAuthController } from './authController';
+
+export async function signInWithPlatformGoogle(controller: MasariAuthController, appLanguage: AppLanguage) {
+  const outcome = await performNativeGoogleOAuth({ appLanguage });
+  switch (outcome.type) {
+    case 'unconfigured': return controller.reportMissingConfiguration();
+    case 'cancelled': return controller.handleUserCancelledSignIn();
+    case 'error': return controller.reportOAuthFailure(outcome.code);
+    case 'success': await controller.completeGoogleSignIn(outcome.tokens);
+  }
+}
 
 export type GoogleOAuthOutcome = NativeGoogleSignInOutcome;
 

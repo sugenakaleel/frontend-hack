@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { MasariLiveAudio } from '@/modules/masari-live-audio';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -111,12 +112,12 @@ export default function CommunicationStudioScreen(): React.JSX.Element {
             }}
           />
 
-          <SecondaryButton
+          {MasariLiveAudio.isAvailable() && <SecondaryButton
             compact
             icon="mic-outline"
             label={t('mustaqbali.communication.voicePracticeBtn')}
             onPress={() => router.push({ pathname: '/(app)/guidance', params: { mode: 'voice' } })}
-          />
+          />}
         </View>
 
         {error ? (

@@ -7,6 +7,7 @@ import {
   AppState,
   Image,
   Linking,
+  Platform,
   ScrollView,
   StyleSheet,
   View,
@@ -14,7 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import AppIconSource from '@/assets/icon.png';
-import { AppText, TouchTarget } from '@/components/ui';
+import { AppText, PrimaryButton, TouchTarget } from '@/components/ui';
 import { FluidIridescentBackdrop } from '@/features/onboarding/components/FluidIridescentBackdrop';
 import { useAppLocale } from '@/hooks/useAppLocale';
 import {
@@ -118,7 +119,7 @@ export function GeminiLiveCallView({
 
   useEffect(() => {
     const unsub = controller.subscribe(setSnap);
-    if (autoStart) {
+    if (autoStart && Platform.OS !== 'web') {
       void controller.startCall({
         mode,
         preferredLanguage: locale.language,
@@ -369,7 +370,7 @@ export function GeminiLiveCallView({
               styles.statusPill,
               { backgroundColor: statusInfo.bgColor, flexDirection: rowDir },
             ]}>
-            {isConnecting ? (
+            {Platform.OS === 'web' && snap.status === 'idle' ? <PrimaryButton label={locale.language === 'ar' ? 'بدء المكالمة الصوتية' : 'Start voice call'} onPress={handleRetryCall} /> : isConnecting ? (
               <ActivityIndicator size="small" color={statusInfo.dotColor} />
             ) : (
               <View

@@ -30,7 +30,10 @@ export type PublicAppConfig = z.infer<typeof PublicEnvSchema>;
  */
 function readBundledExpoPublicEnv(): Readonly<Record<string, string | undefined>> {
   return {
-    EXPO_PUBLIC_API_BASE_URL: process.env.EXPO_PUBLIC_API_BASE_URL,
+    EXPO_PUBLIC_API_BASE_URL:
+      process.env.EXPO_OS === 'web' && process.env.EXPO_PUBLIC_SAME_ORIGIN_API === '1' && typeof location !== 'undefined'
+        ? location.origin
+        : process.env.EXPO_PUBLIC_API_BASE_URL,
     EXPO_PUBLIC_API_TIMEOUT_MS: process.env.EXPO_PUBLIC_API_TIMEOUT_MS,
     EXPO_PUBLIC_APP_ENV: process.env.EXPO_PUBLIC_APP_ENV,
     EXPO_PUBLIC_FIREBASE_API_KEY: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
@@ -98,6 +101,10 @@ export function isFirebaseClientConfigured(config: PublicAppConfig = publicConfi
   return apiKey.length > 0 && projectId.length > 0 && appId.length > 0;
 }
 
+export function isFirebaseBrowserConfigured(config: PublicAppConfig = publicConfig): boolean {
+  return isFirebaseClientConfigured(config) && config.firebase.authDomain.length > 0;
+}
+
 export function isValidGoogleOAuthClientId(clientId: string): boolean {
   return GOOGLE_OAUTH_CLIENT_ID_REGEX.test(clientId.trim());
 }
@@ -111,6 +118,9 @@ export function isGoogleOAuthClientConfigured(
   platform: 'ios' | 'android' | string,
   config: PublicAppConfig = publicConfig,
 ): boolean {
+  if (platform === 'web') {
+    return isFirebaseBrowserConfigured(config);
+  }
   if (!isFirebaseClientConfigured(config)) {
     return false;
   }

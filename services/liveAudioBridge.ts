@@ -1,4 +1,5 @@
 import { PermissionsAndroid, Platform } from 'react-native';
+import { browserLiveHandshake } from './browserLiveSocket';
 
 import { publicConfig } from '@/config/env';
 import { MasariLiveAudio } from '@/modules/masari-live-audio';
@@ -75,6 +76,10 @@ export function createReactNativeWebSocket(
   url: string,
   headers: Record<string, string>,
 ): MinimalWebSocketLike {
+  if (Platform.OS === 'web') {
+    const target = browserLiveHandshake(url, headers.Authorization, location.origin);
+    return new WebSocket(target.url, target.protocols) as unknown as MinimalWebSocketLike;
+  }
   // React Native's built-in WebSocket accepts custom handshake headers in its 3rd argument
   const RNWebSocket = WebSocket as unknown as new (
     uri: string,

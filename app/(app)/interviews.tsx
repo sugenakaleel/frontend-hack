@@ -1,8 +1,10 @@
+import { MasariLiveAudio } from '@/modules/masari-live-audio';
+import { workspaceAlert as Alert } from '@/lib/workspaceAlert';
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   AppHeader,
@@ -116,7 +118,7 @@ function Workspace(): React.JSX.Element {
     setRows(hist.sessions);
     setTotal(hist.total);
     setRoles(opt.roles);
-    setLive(opt.live_voice);
+    setLive(MasariLiveAudio.isAvailable() && opt.live_voice);
     setCvs(docs.documents);
   }, []);
 
@@ -340,7 +342,10 @@ function Workspace(): React.JSX.Element {
                 {resumable?.target_job_role ?? tr('Practise your next interview', 'تدرّب على مقابلتك القادمة')}
               </AppText>
               <AppText variant="bodySmall" muted style={{ textAlign: locale.textAlignStart }}>
-                {tr(
+                {!MasariLiveAudio.isAvailable() ? tr(
+                  'Use the mobile app for live interviews. You can review past interviews here.',
+                  'استخدم تطبيق الهاتف للمقابلات المباشرة. يمكنك مراجعة المقابلات السابقة هنا.',
+                ) : tr(
                   'A live conversation with your AI interviewer. Your camera is optional.',
                   'محادثة مباشرة مع المحاور الذكي. الكاميرا اختيارية.',
                 )}
@@ -357,7 +362,7 @@ function Workspace(): React.JSX.Element {
                     icon="add-outline"
                     label={tr('Start new interview', 'بدء مقابلة جديدة')}
                     onPress={() => setup()}
-                    disabled={busy}
+                    disabled={busy || !MasariLiveAudio.isAvailable()}
                   />
                 </View>
               ) : (
@@ -365,7 +370,7 @@ function Workspace(): React.JSX.Element {
                   icon="mic-outline"
                   label={tr('Start new interview', 'بدء مقابلة جديدة')}
                   onPress={() => setup()}
-                  disabled={busy}
+                  disabled={busy || !MasariLiveAudio.isAvailable()}
                 />
               )}
             </View>
@@ -691,7 +696,7 @@ function Workspace(): React.JSX.Element {
                 )}
               </AppText>
             ) : null}
-            <InterviewPreflight ar={ar} />
+            {live && <InterviewPreflight ar={ar} />}
             <PrimaryButton
               icon="call-outline"
               disabled={busy || !live}
@@ -811,6 +816,7 @@ function Workspace(): React.JSX.Element {
                     compact
                     icon="refresh-outline"
                     label={tr('Practise with this feedback', 'تدرّب بهذه الملاحظات')}
+                    disabled={!MasariLiveAudio.isAvailable()}
                     onPress={() => setup(session)}
                   />
                 </View>
@@ -834,6 +840,7 @@ function Workspace(): React.JSX.Element {
                         compact
                         icon="repeat-outline"
                         label={tr('Retry this question in a new practice', 'أعد هذا السؤال في تدريب جديد')}
+                        disabled={!MasariLiveAudio.isAvailable()}
                         onPress={() => setup(session, t)}
                       />
                     </View>

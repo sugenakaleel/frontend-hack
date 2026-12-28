@@ -1,6 +1,9 @@
+import { downloadBlob } from '@/utils/browserDownload';
+import WebMaterialPreview from './WebMaterialPreview';
+import { workspaceAlert as Alert } from '@/lib/workspaceAlert';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Linking, Pressable, View } from 'react-native';
+import { Linking, Platform, Pressable, View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import * as FileSystem from 'expo-file-system/legacy';
 import { File } from 'expo-file-system';
@@ -112,6 +115,10 @@ export function MaterialView({
       extension: string;
       mimeType: string;
     }) => {
+      if (Platform.OS === 'web') {
+        downloadBlob(await apiClient.downloadLectureBlob(lid, artifactId), `${item.id}.${extension}`);
+        return;
+      }
       if (!FileSystem.documentDirectory || !artifactId)
         throw new Error('Artifact storage is unavailable.');
       const uri = await apiClient.downloadLectureAsset(
@@ -134,7 +141,7 @@ export function MaterialView({
   const mimeType = extension === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
   const preview = useQuery({
     queryKey: ['study-preview', owner, lid, previewId, extension],
-    enabled: typeof previewId === 'string',
+    enabled: Platform.OS !== 'web' && typeof previewId === 'string',
     queryFn: () => {
       if (!FileSystem.cacheDirectory || typeof previewId !== 'string') throw new Error('Preview unavailable');
       return apiClient.downloadLectureAsset(lid, previewId, `${FileSystem.cacheDirectory}${item.id}-${previewId}.${extension}`);
@@ -291,8 +298,10 @@ export function MaterialView({
           ) : null}
         </View>
       ) : null}
-      {previewId && preview.isPending ? <AppText>{t('study.loading')}</AppText> : null}
+      {Platform.OS !== 'web' && previewId && preview.isPending ? <AppText>{t('study.loading')}</AppText> : null}
       {preview.isError ? <SecondaryButton label={t('study.retry')} onPress={() => void preview.refetch()} /> : null}
+      {Platform.OS === 'web' && item.kind === 'slides' && typeof c.pdf_artifact_id === 'string' && <WebMaterialPreview key={`${owner}:${lid}:${c.pdf_artifact_id}`} lecture={lid} asset={c.pdf_artifact_id} mime="application/pdf" label={t('study.openFile')} retryLabel={t('study.retry')} />}
+      {Platform.OS === 'web' && item.kind === 'video' && typeof previewId === 'string' && <WebMaterialPreview key={`${owner}:${lid}:${previewId}`} lecture={lid} asset={previewId} mime="video/mp4" label={t('study.openFile')} retryLabel={t('study.retry')} />}
       {previewError ? <AppText accessibilityRole="alert">{t('study.previewUnavailable')}</AppText> : null}
       {item.kind === 'slides' && preview.data ? <SecondaryButton label={t('study.openFile')} onPress={() => void openFile(preview.data)} /> : null}
       {fileId && !(item.kind === 'slides' && format === 'pdf') ? (

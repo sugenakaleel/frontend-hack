@@ -121,7 +121,9 @@ export async function runDevAuthAndBackendDiagnostics(
 
   const googleOAuthConfigured = isGoogleOAuthClientConfigured(platform, config);
   if (!googleOAuthConfigured) {
-    issues.push(`Google OAuth client ID for platform "${platform}" is missing or invalid.`);
+    issues.push(platform === 'web'
+      ? 'Firebase browser configuration, including the auth domain, is incomplete.'
+      : `Google OAuth client ID for platform "${platform}" is missing or invalid.`);
   }
 
   const oauthPlan = resolveGoogleOAuthPlan({ platform, config });

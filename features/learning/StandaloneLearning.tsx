@@ -1,5 +1,8 @@
+import { downloadBlob } from '@/utils/browserDownload';
+import { workspaceAlert as Alert } from '@/lib/workspaceAlert';
+import WebMaterialPreview from './WebMaterialPreview';
 import React, { useState } from 'react';
-import { Alert, Platform, TextInput, View } from 'react-native';
+import { Platform, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as FS from 'expo-file-system/legacy';
@@ -309,10 +312,6 @@ export function LectureStudio() {
   });
   const open = useMutation({
     mutationFn: async (a: Detail['artifacts'][number]) => {
-      if (!FS.cacheDirectory || !(await Sharing.isAvailableAsync()))
-        throw new Error(
-          c('File sharing is unavailable.', 'مشاركة الملفات غير متاحة.'),
-        );
       const ext =
         (
           {
@@ -325,12 +324,16 @@ export function LectureStudio() {
               'pptx',
           } as Record<string, string>
         )[a.media_type] ?? 'bin';
-      const dest =
-        FS.cacheDirectory +
-        'lecture-' +
-        encodeURIComponent(a.artifact_id) +
-        '.' +
-        ext;
+      const filename = `lecture-${encodeURIComponent(a.artifact_id)}.${ext}`;
+      if (Platform.OS === 'web') {
+        downloadBlob(await apiClient.downloadLectureBlob(id, a.artifact_id), filename);
+        return;
+      }
+      if (!FS.cacheDirectory || !(await Sharing.isAvailableAsync()))
+        throw new Error(
+          c('File sharing is unavailable.', 'مشاركة الملفات غير متاحة.'),
+        );
+      const dest = FS.cacheDirectory + filename;
       let shared = false;
       try {
         await apiClient.downloadLectureAsset(id, a.artifact_id, dest);
@@ -426,12 +429,13 @@ export function LectureStudio() {
             />
           )}
           {detail.data.artifacts.map((a) => (
+            <React.Fragment key={a.artifact_id}>
+            {Platform.OS === 'web' && (a.media_type === 'application/pdf' || a.media_type === 'video/mp4') && <WebMaterialPreview key={`${session?.uid}:${id}:${a.artifact_id}`} lecture={id} asset={a.artifact_id} mime={a.media_type} label={c('Preview', 'معاينة') + ': ' + (a.filename || a.artifact_type)} retryLabel={c('Retry preview', 'أعد محاولة المعاينة')} />}
             <SecondaryButton
-              key={a.artifact_id}
               disabled={open.isPending}
               label={a.filename || a.artifact_type}
               onPress={() => open.mutate(a)}
-            />
+            /></React.Fragment>
           ))}
         </>
       )}

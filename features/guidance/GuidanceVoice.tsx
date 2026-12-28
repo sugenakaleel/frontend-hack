@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { randomUUID } from 'expo-crypto';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, BackHandler, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, AppState, BackHandler, ScrollView, StyleSheet, View } from 'react-native';
+import { workspaceAlert as Alert } from '@/lib/workspaceAlert';
 
 import { AppText, PrimaryButton, SecondaryButton, TouchTarget } from '@/components/ui';
 import { publicConfig } from '@/config/env';

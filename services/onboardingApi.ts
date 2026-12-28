@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import * as FileSystem from 'expo-file-system/legacy';
 
@@ -102,18 +103,11 @@ export const onboardingApi = {
     readonly studentConsent: boolean;
     readonly guardianConsent: boolean;
   }): Promise<UploadedCvSummary> {
-    // Native multipart uses the local basename, not the name reported by the picker.
-    if (!FileSystem.cacheDirectory) throw new Error('Device cache is unavailable.');
-    const directory = `${FileSystem.cacheDirectory}resume-${randomUUID()}/`;
-    const filename = params.name.split(/[\\/]/).pop() || 'resume.pdf';
-    const namedUri = `${directory}${encodeURIComponent(filename)}`;
-    await FileSystem.makeDirectoryAsync(directory, { intermediates: true });
-    try {
-      await FileSystem.copyAsync({ from: params.uri, to: namedUri });
+    const upload = async (uri: string) => {
       const res = await apiClient.uploadMultipart<{
         readonly document: UploadedCvSummary;
       }>('/api/v1/cvs', {
-        fileUri: namedUri,
+        fileUri: uri,
         fieldName: 'file',
         filename: params.name,
         mimeType: params.mimeType,
@@ -126,6 +120,17 @@ export const onboardingApi = {
         timeoutMs: 45_000,
       });
       return res.document;
+    };
+    if (Platform.OS === 'web') return upload(params.uri);
+    // Native multipart uses the local basename, not the name reported by the picker.
+    if (!FileSystem.cacheDirectory) throw new Error('Device cache is unavailable.');
+    const directory = `${FileSystem.cacheDirectory}resume-${randomUUID()}/`;
+    const filename = params.name.split(/[\\/]/).pop() || 'resume.pdf';
+    const namedUri = `${directory}${encodeURIComponent(filename)}`;
+    await FileSystem.makeDirectoryAsync(directory, { intermediates: true });
+    try {
+      await FileSystem.copyAsync({ from: params.uri, to: namedUri });
+      return await upload(namedUri);
     } finally {
       await FileSystem.deleteAsync(directory, { idempotent: true }).catch(() => undefined);
     }

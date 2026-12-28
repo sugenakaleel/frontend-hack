@@ -23,7 +23,7 @@ import {
   type DevAuthDiagnosticsReport,
 } from '@/services/authDiagnostics';
 import { createFirebaseAuthAdapter } from '@/services/firebaseAuthAdapter';
-import { performNativeGoogleOAuth } from '@/services/googleOAuthService';
+import { signInWithPlatformGoogle } from '@/services/googleOAuthService';
 import { secureTokenStorage } from '@/services/secureTokenStorage';
 import { usePreferencesStore } from '@/store/usePreferencesStore';
 import type {
@@ -112,22 +112,7 @@ export function AuthProvider({ children }: AuthProviderProps): React.JSX.Element
         await controller.retryBackendSession();
         return;
       }
-      const outcome = await performNativeGoogleOAuth({
-        appLanguage: usePreferencesStore.getState().appLanguage,
-      });
-      if (outcome.type === 'unconfigured') {
-        controller.reportMissingConfiguration();
-        return;
-      }
-      if (outcome.type === 'cancelled') {
-        controller.handleUserCancelledSignIn();
-        return;
-      }
-      if (outcome.type === 'error') {
-        controller.reportOAuthFailure(outcome.code);
-        return;
-      }
-      await controller.completeGoogleSignIn(outcome.tokens);
+      await signInWithPlatformGoogle(controller, usePreferencesStore.getState().appLanguage);
     } finally {
       oauthPromptLockRef.current = false;
     }

@@ -1,3 +1,4 @@
+import { downloadBlob } from '@/utils/browserDownload';
 import * as Crypto from 'expo-crypto';
 import * as FS from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
@@ -30,10 +31,7 @@ export async function savePrivateFile(source: Source, unavailable: string, activ
       blob = await response.blob();
     }
     if (!active()) return;
-    const objectUrl = URL.createObjectURL(blob);
-    try {
-      const a = document.createElement('a'); a.href = objectUrl; a.download = filename; a.click();
-    } finally { setTimeout(() => URL.revokeObjectURL(objectUrl), 1000); }
+    downloadBlob(blob, filename);
     return;
   }
   if (!FS.cacheDirectory || !(await Sharing.isAvailableAsync())) throw new Error(unavailable);

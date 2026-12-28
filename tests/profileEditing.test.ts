@@ -274,11 +274,50 @@ describe('personalized workspace integration', () => {
 });
 
 describe('resume upload service integration', () => {
+  it('constructs browser multipart bodies and rejects empty or oversized blobs before uploading', async () => {
+    const { apiClient } = loadModule<{ apiClient: typeof import('../services/apiClient.ts').apiClient }>('../services/apiClient.ts', {
+      'react-native': { Platform: { OS: 'web' } }, 'expo-file-system/legacy': {},
+      '@/config/env': { publicConfig: { apiBaseUrl: 'https://masari.example' }, isApiBaseUrlConfigured: () => true },
+      '@/services/secureTokenStorage': {}, '@/utils/logger': {},
+    });
+    let uploads = 0;
+    apiClient.request = async (_path, options) => {
+      uploads++;
+      const form = options?.body;
+      assert.ok(form instanceof FormData);
+      const file = form.get('file');
+      assert.ok(file instanceof Blob);
+      assert.equal((file as File).name, 'CV.pdf');
+      assert.equal(file.type, 'application/pdf');
+      assert.equal(await file.text(), 'test');
+      assert.equal(form.get('student_consent'), 'true');
+      throw new Error('verified request');
+    };
+    const options = { fileUri: 'data:text/plain,test', fieldName: 'file', filename: 'CV.pdf', mimeType: 'application/pdf', parameters: { student_consent: 'true' } };
+    await assert.rejects(apiClient.uploadMultipart('/upload', options), /verified request/);
+    await assert.rejects(apiClient.uploadMultipart('/upload', { ...options, maxBytes: 2 }), { code: 'file_too_large' });
+    await assert.rejects(apiClient.uploadMultipart('/upload', { ...options, fileUri: 'data:text/plain,' }), { code: 'file_missing' });
+    assert.equal(uploads, 1);
+  });
+  it('uses the browser-selected file and filename without copying to device storage', async () => {
+    const uri = 'blob:https://masari.example/selected';
+    const { onboardingApi } = loadModule<{ onboardingApi: typeof OnboardingApi }>('../services/onboardingApi.ts', {
+      'react-native': { Platform: { OS: 'web' } }, 'expo-crypto': {}, 'expo-file-system/legacy': {},
+      '@/services/profileEditing': { createSerialMutationQueue },
+      '@/services/apiClient': { apiClient: { uploadMultipart: async (_path: string, options: { fileUri: string; filename: string }) => {
+        assert.equal(options.fileUri, uri);
+        assert.equal(options.filename, 'My resume.pdf');
+        return { document: { document_id: 'uploaded' } };
+      } } },
+    });
+    const result = await onboardingApi.uploadSupportingCv({ uri, name: 'My resume.pdf', mimeType: 'application/pdf', age: 18, studentConsent: true, guardianConsent: false });
+    assert.equal(result.document_id, 'uploaded');
+  });
   it('orders field, biography and photo mutations and continues after a failed write', async () => {
     const pending = deferred<unknown>();
     const calls: string[] = [];
     const { onboardingApi } = loadModule<{ onboardingApi: typeof OnboardingApi }>('../services/onboardingApi.ts', {
-      'expo-crypto': {}, 'expo-file-system/legacy': {},
+      'react-native': { Platform: { OS: 'android' } }, 'expo-crypto': {}, 'expo-file-system/legacy': {},
       '@/services/profileEditing': { createSerialMutationQueue },
       '@/services/apiClient': { apiClient: { request: (path: string) => {
         calls.push(path);
@@ -302,6 +341,7 @@ describe('resume upload service integration', () => {
         const removed: string[] = [];
         const requests: { path: string; options: Record<string, unknown> }[] = [];
         const { onboardingApi } = loadModule<{ onboardingApi: typeof OnboardingApi }>('../services/onboardingApi.ts', {
+          'react-native': { Platform: { OS: 'android' } },
           'expo-crypto': { randomUUID: () => 'upload-id' },
           'expo-file-system/legacy': {
             cacheDirectory: 'file:///cache/', makeDirectoryAsync: async () => undefined,

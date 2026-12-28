@@ -9,6 +9,7 @@ import {
   Image,
   Linking,
   Modal,
+  Platform,
   StyleSheet,
   Switch,
   View,
@@ -113,7 +114,7 @@ export function ProfilePhotoCaptureFlow({
 
   const autoLaunchedRef = useRef(false);
   useEffect(() => {
-    if (autoOpenCamera && !startWithEnhanceExisting && !autoLaunchedRef.current) {
+    if (Platform.OS !== 'web' && autoOpenCamera && !startWithEnhanceExisting && !autoLaunchedRef.current) {
       autoLaunchedRef.current = true;
       void handleOpenCustomCamera();
     }
@@ -164,6 +165,9 @@ export function ProfilePhotoCaptureFlow({
       setIsSubmitting(false);
     }
   }, [handleCameraCaptured]);
+
+  const retakePhoto = Platform.OS === 'web' ? handleChoosePhoto : handleOpenCustomCamera;
+  const retakeLabel = Platform.OS === 'web' ? t('profileEditor.choosePhoto') : t('photo.retakePhotoButton');
 
   const handleSkipOrCancel = useCallback(async () => {
     if (actionLockRef.current || isSubmitting) {
@@ -507,17 +511,17 @@ export function ProfilePhotoCaptureFlow({
             />
             <TouchTarget
               accessibilityRole="button"
-              accessibilityLabel={t('photo.retakeShortButton')}
+              accessibilityLabel={Platform.OS === 'web' ? retakeLabel : t('photo.retakeShortButton')}
               disabled={isSubmitting}
               onPress={() => {
-                void handleOpenCustomCamera();
+                void retakePhoto();
               }}
               style={styles.ghostAction}>
               <AppText
                 variant="bodySmall"
                 weight="600"
                 style={styles.ghostActionText}>
-                {t('photo.retakeShortButton')}
+                {Platform.OS === 'web' ? retakeLabel : t('photo.retakeShortButton')}
               </AppText>
             </TouchTarget>
           </View>
@@ -610,12 +614,12 @@ export function ProfilePhotoCaptureFlow({
             <TouchTarget
               accessibilityRole="button"
               accessibilityLabel={
-                captured ? t('photo.retakePhotoButton') : t('photo.cancelButton')
+                captured ? retakeLabel : t('photo.cancelButton')
               }
               disabled={isSubmitting}
               onPress={() => {
                 if (captured) {
-                  void handleOpenCustomCamera();
+                  void retakePhoto();
                 } else {
                   onSkipOrClose();
                 }
@@ -625,7 +629,7 @@ export function ProfilePhotoCaptureFlow({
                 variant="bodySmall"
                 weight="600"
                 style={styles.ghostActionText}>
-                {captured ? t('photo.retakePhotoButton') : t('photo.cancelButton')}
+                {captured ? retakeLabel : t('photo.cancelButton')}
               </AppText>
             </TouchTarget>
           </View>
@@ -780,17 +784,17 @@ export function ProfilePhotoCaptureFlow({
             ) : null}
             <TouchTarget
               accessibilityRole="button"
-              accessibilityLabel={t('photo.retakePhotoButton')}
+              accessibilityLabel={retakeLabel}
               disabled={isSubmitting}
               onPress={() => {
-                void handleOpenCustomCamera();
+                void retakePhoto();
               }}
               style={styles.ghostAction}>
               <AppText
                 variant="bodySmall"
                 weight="600"
                 style={styles.ghostActionText}>
-                {t('photo.retakePhotoButton')}
+                {retakeLabel}
               </AppText>
             </TouchTarget>
           </View>

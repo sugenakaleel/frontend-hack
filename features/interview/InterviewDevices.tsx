@@ -1,7 +1,8 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as FileSystem from 'expo-file-system/legacy';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, AppState, View } from 'react-native';
+import { AppState, Platform, View } from 'react-native';
+import { workspaceAlert as Alert } from '@/lib/workspaceAlert';
 import { AppText, SecondaryButton } from '@/components/ui';
 import { apiClient } from '@/services/apiClient';
 import { nativeLiveAudioEngineAdapter as audio } from '@/services/liveAudioBridge';
@@ -34,8 +35,8 @@ export default function InterviewDevices({sessionId,ar,live,onTranscript}:{sessi
     let played=false;subs.current.push(audio.onPlaybackState(e=>{if(id!==epoch.current)return;if(e.isPlaying)played=true;else if(played){void release();setPhase('idle');}}));
     setPhase('speaking');if(!audio.enqueuePcmPlayback(r.pcm,r.rate))throw new Error('Playback unavailable');});
   const frame=()=>run(async id=>{const photo=await cam.current?.takePictureAsync({quality:.25,base64:true,exif:false});if(!photo)throw new Error('Camera unavailable');try{
-    if(!photo.base64)throw new Error('Camera unavailable');const r=await apiClient.request<{tip:string}>(path+'framing',{method:'POST',body:{jpeg:photo.base64,consent:true},timeoutMs:60000});if(id===epoch.current)setNotice(r.tip);
-    }finally{if(photo.uri)await FileSystem.deleteAsync(photo.uri,{idempotent:true});if(id===epoch.current)setPhase('idle');}});
+    if(!photo.base64)throw new Error('Camera unavailable');const r=await apiClient.request<{tip:string}>(path+'framing',{method:'POST',body:{jpeg:Platform.OS === 'web' ? photo.base64.replace(/^data:image\/jpeg;base64,/i,'') : photo.base64,consent:true},timeoutMs:60000});if(id===epoch.current)setNotice(r.tip);
+    }finally{if(photo.uri && Platform.OS !== 'web')await FileSystem.deleteAsync(photo.uri,{idempotent:true});if(id===epoch.current)setPhase('idle');}});
   return <View style={{gap:8}}>
     <AppText variant="caption" muted>{live?(ar?'راجع النص قبل إرساله. لا يتم حفظ الصوت أو الفيديو.':'Review the transcript before sending. Audio and video are not retained.'):(ar?'الصوت المباشر غير متاح. يمكنك الكتابة.':'Live voice is unavailable on this backend. You can type your answer.')}</AppText>
     {live&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}><SecondaryButton compact icon="volume-high-outline" disabled={phase!=='idle'&&phase!=='speaking'} label={phase==='speaking'?(ar?'إيقاف':'Stop playback'):(ar?'استمع للسؤال':'Hear question')} onPress={phase==='speaking'?()=>{void release();setPhase('idle');}:speak}/>

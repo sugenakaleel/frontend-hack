@@ -1,7 +1,8 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as FileSystem from 'expo-file-system/legacy';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, AppState, StyleSheet, View } from 'react-native';
+import { AppState, Platform, StyleSheet, View } from 'react-native';
+import { workspaceAlert as Alert } from '@/lib/workspaceAlert';
 import { AppText, SecondaryButton } from '@/components/ui';
 import { apiClient } from '@/services/apiClient';
 
@@ -48,13 +49,13 @@ export default function InterviewCallCamera({ ar, sessionId, children }: React.P
       if (epoch.current !== id || AppState.currentState !== 'active') return;
       if (!photo?.base64) throw new Error('No image');
       const result = await apiClient.request<{ tip: string }>(`/api/v1/interviews/${encodeURIComponent(sessionId)}/device/framing`, {
-        method: 'POST', body: { jpeg: photo.base64, consent: true }, timeoutMs: 60_000,
+        method: 'POST', body: { jpeg: Platform.OS === 'web' ? photo.base64.replace(/^data:image\/jpeg;base64,/i, '') : photo.base64, consent: true }, timeoutMs: 60_000,
         signal: controller.signal, appLanguage: ar ? 'ar' : 'en',
       });
       if (epoch.current === id) setNotice(result.tip);
     } catch { if (epoch.current === id) setNotice(ar ? 'تعذّر فحص اللقطة.' : 'Could not check this frame.'); }
     finally {
-      if (uri) await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => {});
+      if (uri && Platform.OS !== 'web') await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => {});
       if (epoch.current === id) { locked.current = false; upload.current = null; setBusy(false); }
     }
   }

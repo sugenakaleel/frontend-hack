@@ -1,10 +1,11 @@
+import { MasariLiveAudio } from '@/modules/masari-live-audio';
+import { workspaceAlert as Alert } from '@/lib/workspaceAlert';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   Linking,
   Modal,
@@ -82,7 +83,7 @@ export function StudentProfilePane({
   );
 
   const isEditing = profileEditMode || params.edit === '1';
-  const isVoiceModalVisible = profileVoiceModalOpen || params.voice === '1';
+  const isVoiceModalVisible = MasariLiveAudio.isAvailable() && (profileVoiceModalOpen || params.voice === '1');
 
   const section = useStudentWorkspaceStore((s) => s.profileSection);
   const setSection = useStudentWorkspaceStore((s) => s.setProfileSection);
@@ -384,13 +385,13 @@ export function StudentProfilePane({
                 }
               }}
               onEditToggle={() => toggleEditing(!isEditing)}
-              onVoicePress={() => {
+              onVoicePress={MasariLiveAudio.isAvailable() ? () => {
                 if (hasUnsavedEdits) {
                   Alert.alert(t('profileEditor.unsavedTitle'), t('profileEditor.unsavedBody'));
                   return;
                 }
                 setProfileVoiceModalOpen(true);
-              }}
+              } : undefined}
             />
 
             {isEditing ? (
@@ -998,7 +999,7 @@ export default function StudentProfileScreen(): React.JSX.Element {
   useEffect(() => {
     openProfileDestination({
       edit: params.edit === '1' ? true : undefined,
-      voice: params.voice === '1' ? true : undefined,
+      voice: MasariLiveAudio.isAvailable() && params.voice === '1' ? true : undefined,
     });
     if (router.canGoBack()) {
       router.back();

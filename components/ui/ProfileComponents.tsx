@@ -28,7 +28,7 @@ export interface ProfileHeroProps {
   readonly photoActionLabel: string;
   readonly onAvatarPress: () => void;
   readonly onEditToggle: () => void;
-  readonly onVoicePress: () => void;
+  readonly onVoicePress?: () => void;
   readonly photoControlsSlot?: React.ReactNode;
 }
 
@@ -242,13 +242,13 @@ export function ProfileHero({
           compact
           style={stackActions ? undefined : styles.halfBtn}
         />
-        <SecondaryButton
+        {onVoicePress && <SecondaryButton
           label={voiceLabel}
           icon="mic-outline"
           onPress={onVoicePress}
           compact
           style={stackActions ? undefined : styles.halfBtn}
-        />
+        />}
       </View>
     </View>
   );

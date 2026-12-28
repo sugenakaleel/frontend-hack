@@ -1,9 +1,9 @@
+import { workspaceAlert as Alert } from '@/lib/workspaceAlert';
 import { Ionicons } from '@expo/vector-icons';
 import { usePathname, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  Alert,
   Animated,
   Image,
   Modal,

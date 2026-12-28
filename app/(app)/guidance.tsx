@@ -1,3 +1,4 @@
+import { MasariLiveAudio } from '@/modules/masari-live-audio';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -46,7 +47,8 @@ function CareerAssistantConversationScreen(): React.JSX.Element {
   const router = useRouter();
   const params = useLocalSearchParams<{ mode?: string; prompt?: string }>();
   const rowDir = locale.rowDirection;
-  const chat = useGuidanceThread(locale.language, params.mode === 'voice');
+  const voiceAvailable = MasariLiveAudio.isAvailable();
+  const chat = useGuidanceThread(locale.language, voiceAvailable && params.mode === 'voice');
   const assistantSending = chat.busy;
   const assistantError = chat.error;
   const lastFailedPrompt = chat.pendingText;
@@ -350,12 +352,12 @@ function CareerAssistantConversationScreen(): React.JSX.Element {
             ]}
           />
           <TouchTarget
-            accessibilityLabel={inputText.trim() ? t('home.aiAssistantSend') : t('home.guidanceVoice')}
-            disabled={assistantSending}
-            onPress={inputText.trim() ? handleSend : () => chat.setPanel('voice')}
+            accessibilityLabel={!voiceAvailable || inputText.trim() ? t('home.aiAssistantSend') : t('home.guidanceVoice')}
+            disabled={assistantSending || (!voiceAvailable && !inputText.trim())}
+            onPress={!voiceAvailable || inputText.trim() ? handleSend : () => chat.setPanel('voice')}
             style={styles.sendBtn}>
             {assistantSending ? <ActivityIndicator size="small" color="white" /> : (
-              <Ionicons name={inputText.trim() ? 'arrow-up' : 'pulse'} size={24} color="white" />
+              <Ionicons name={!voiceAvailable || inputText.trim() ? 'arrow-up' : 'pulse'} size={24} color="white" />
             )}
           </TouchTarget>
         </View>

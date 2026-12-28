@@ -20,7 +20,7 @@ Workplace Experience Lab offers three workplace decisions with feedback. Career 
 - **Applications** lets students start tracking a saved opportunity and update its stage. These are student-maintained records, not submissions to employers. **Watch latest matches** refreshes the existing matched feed while this screen is open; it does not run paid specialist searches. Backend source ingestion is a separate scheduled operation.
 - **Nafis** displays verified programme records and links to official applications where the backend supplies an active intake. The official portal handles eligibility and submission.
 - **Career Branding → Résumé** provides ATS feedback, evidence review, job-description matching, version history, and PDF/DOCX export of tailored versions. **Portfolio** exports a private text file through the device share sheet; it does not publish a website.
-- **Skill Retention** lets students schedule reviews of completed lessons. **Settings → Reminders on this device** configures review alerts and deadline notices for saved opportunities. Native alerts require device permission; schedules are scoped to the signed-in account. No cloud push service is provisioned by this mobile release.
+- **Skill Retention** lets students schedule reviews of completed lessons. **Settings → Reminders on this device** configures review alerts and deadline notices for saved opportunities. Native alerts require device permission; schedules are scoped to the signed-in account. On the web, settings and lesson schedules are local to the student in this browser. Alerts are off by default and require notification permission on HTTPS or localhost in a browser supporting page notifications. Keep the signed-in tab open: suspended tabs may delay or miss alerts, and closing the tab stops delivery. On sign-in, future reminders are scheduled again; missed alerts are not replayed. No cloud push service is used.
 
 ### Light workspace and onboarding
 
@@ -67,10 +67,26 @@ In Learning, **Create course** opens the planning form. Existing journeys appear
 
 Learning opens with a contextual resume action based on the student's saved journey and last visited lesson. Lessons have separate reading, study tools, and reference views. The Study library groups saved outputs by journey and lesson, and Back returns to the originating viewer. The labeled Create menu opens interviews, guidance, or plan setup. The Skills Passport card in the Learning tab shows current active skills with evidence counts, career-associated targets absent from the active passport, and goals grouped by study journey. Missing evidence is not proof of missing ability. Setup supports custom goals, proficiency, tools, multiple focus areas, daily time and instructions; generation starts after review. Each detail view shows its current week, expandable curriculum, topic study tools and historical materials. Generated resource names open a separate screen from either a lesson or its history. Flashcards reveal one answer at a time, mind maps group examples under their concepts, and notes, exercises, projects and quizzes have layouts specific to their content. PDF and PowerPoint files use the device’s file viewer; videos show generation status and play on the resource screen when ready. All requests use the authenticated API client and owner-specific query keys. These routes require the matching updated backend; they are not part of the earlier Cloud Run revision.
 
+## Browser presentation
+
+The [screen-by-screen web plan](../docs/web-screen-plan.md) maps each student task to its browser layout. The web workbench includes a bilingual searchable tool directory, dedicated account access, task-specific content widths, and browser-only headers, filters, action buttons, course records, progress and evidence cards. None of these presentation components replaces a native screen.
+
+The web routes have their own bilingual masthead, illustrated welcome and sign-in pages, and a reading layout for the sample lesson. On desktop, signed-in students get a persistent tools sidebar and top-level workspace tabs. On narrow screens the sidebar yields to the workspace menu. The coastal illustration is served locally; the web UI does not load images from external hosts. Expo selects the `.web.tsx` variants for browsers only.
+
+## Public web staging
+
+[Open Masari Web](https://masari-web-staging-vz6ypnlarq-ue.a.run.app) or [try the sample lesson](https://masari-web-staging-vz6ypnlarq-ue.a.run.app/sample-lesson). The `masari-web-staging` Cloud Run service in `us-east1` serves a standalone production web export built with `EXPO_PUBLIC_SAME_ORIGIN_API=1`. Its [web server configuration](../deploy/web.conf) forwards `/api/` to the existing backend; authenticated requests use the student's token. Staging connects to the real backend, not a sandbox database. The [frontend container](../deploy/Dockerfile.web) build context contains only `Dockerfile`, `web.conf`, and the exported `site/` directory. Do not use the repository root or the backend deployment script to publish the website.
+
+## Testing the browser version
+
+From this directory, with Node 24 and the project's public Firebase and API settings in `.env.local`, run `npm ci` followed by `npm run preview:web`. Open **http://localhost:4173** on the same computer. This command exports the browser app and serves only the generated assets. It forwards `/api/` to the configured HTTPS Masari API, without changing backend authentication or CORS. Stop it with Ctrl+C. For a no-account test, visit `/sample-lesson` and answer its knowledge check.
+
+Google popup sign-in requires `localhost` in Firebase Authentication's authorized domains and Google enabled as a provider. Browser tokens stay in memory; refreshing requires signing in again. After sign-in, use voice or manual onboarding. On HTTPS, supported browsers can run microphone interviews and voice guidance, capture a profile or chat photo, and preview the interview camera locally. Sharing one interview still for feedback requires a separate confirmation. Browser calls require the same-origin web gateway. PDFs and generated study videos can be previewed without an external viewer. Review and deadline notifications require permission and an open signed-in tab; closed-app delivery remains mobile-only. The preview does not deploy a public site. For an HTTPS host, use `npm run build:web`, serve `dist` with SPA fallback, and explicitly authorize that host in Firebase and the backend CORS settings.
+
 ## 1. Architecture & Technology Stack
 
 - **Runtime & Build Platform:** Expo Managed Workflow (`expo ~58.1.3`), React `19.3.0`, React Native `0.88.2`
-- **Targets:** **Android** and **iOS** only (`"platforms": ["ios", "android"]` in `app.json`; no web or Next.js target)
+- **Targets:** Android, iOS and web (Expo Router with Metro).
 - **Language:** TypeScript `~6.0.3` with strict compiler flags (`strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `noFallthroughCasesInSwitch`)
 - **Routing:** File-based routing via **Expo Router** (`expo-router ~58.1.0`, `typedRoutes: true`)
 - **State Architecture:**

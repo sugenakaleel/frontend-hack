@@ -1,13 +1,8 @@
 import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';
-import {
-  getAuth,
-  getReactNativePersistence,
-  initializeAuth,
-  type Auth,
-} from 'firebase/auth';
+import type { Auth } from 'firebase/auth';
 
-import { isFirebaseClientConfigured, publicConfig } from '@/config/env';
-import { secureFirebasePersistenceStorage } from '@/services/secureTokenStorage';
+import { publicConfig } from '@/config/env';
+import { initializePlatformAuth, isPlatformAuthConfigured } from './firebaseAuthPlatform';
 
 export type FirebaseAuthInitResult =
   | { readonly status: 'ready'; readonly auth: Auth }
@@ -18,11 +13,10 @@ let cachedAuth: Auth | null = null;
 
 /**
  * Centralized single-instance Firebase Auth initializer for Masari.
- * Persists Firebase sessions strictly via hardware-backed Expo SecureStore
- * (never ordinary AsyncStorage) and never introduces mock authentication.
+ * Uses device-secure native persistence or ephemeral browser memory.
  */
 export function initializeMasariFirebaseAuth(): FirebaseAuthInitResult {
-  if (!isFirebaseClientConfigured(publicConfig)) {
+  if (!isPlatformAuthConfigured(publicConfig)) {
     return { status: 'unconfigured' };
   }
   if (cachedAuth !== null) {
@@ -43,13 +37,7 @@ export function initializeMasariFirebaseAuth(): FirebaseAuthInitResult {
             appId: publicConfig.firebase.appId,
           });
 
-    try {
-      cachedAuth = initializeAuth(app, {
-        persistence: getReactNativePersistence(secureFirebasePersistenceStorage),
-      });
-    } catch {
-      cachedAuth = getAuth(app);
-    }
+    cachedAuth = initializePlatformAuth(app);
     return { status: 'ready', auth: cachedAuth };
   } catch {
     return {

@@ -1,7 +1,9 @@
+import { workspaceAlert as Alert } from '@/lib/workspaceAlert';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, View } from 'react-native';
+import { ActivityIndicator, Modal, Platform, View } from 'react-native';
+import { MasariCustomCamera } from '@/features/onboarding/components/MasariCustomCamera';
 import { AppText, SecondaryButton } from '@/components/ui';
 import { apiClient } from '@/services/apiClient';
 import type { AppLanguage } from '@/types/i18n';
@@ -13,6 +15,7 @@ export default function GuidanceFiles({threadId, language}: {threadId: string; l
   const path = `/api/v1/guidance/threads/${encodeURIComponent(threadId)}/files`;
   const [files, setFiles] = useState<RefFile[]>([]);
   const [selected, setSelected] = useState<Selected | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const lock = useRef(false);
@@ -46,7 +49,8 @@ export default function GuidanceFiles({threadId, language}: {threadId: string; l
   return <View style={{gap:6, paddingHorizontal:12}}>
     <View style={{flexDirection:ar?'row-reverse':'row',flexWrap:'wrap',gap:6}}>
       <SecondaryButton compact icon="attach" label={ar?'إرفاق ملف':'Attach file'} disabled={busy || files.length>=4} onPress={pick}/>
-      <SecondaryButton compact icon="camera-outline" label={ar?'التقاط صورة':'Take photo'} disabled={busy || files.length>=4} onPress={photo}/>
+      <SecondaryButton compact icon="camera-outline" label={ar?'التقاط صورة':'Take photo'} disabled={busy || files.length>=4} onPress={Platform.OS === 'web' ? () => setCameraOpen(true) : photo}/>
+      {cameraOpen && <Modal visible onRequestClose={() => setCameraOpen(false)}><MasariCustomCamera onClose={() => setCameraOpen(false)} onCapture={asset => { setCameraOpen(false); setSelected({ uri: asset.uri, name: 'reference.jpg', mime: asset.mimeType }); }} /></Modal>}
     </View>
     {selected && <><AppText variant="caption">{selected.name} · {ar?'مشاركة هذا المرجع مع مستشارك في هذه المحادثة؟':'Share this reference with your advisor in this chat?'} (5 MiB)</AppText>
       <SecondaryButton compact disabled={busy} label={ar?'مشاركة':'Share reference'} onPress={upload}/>

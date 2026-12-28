@@ -1,5 +1,6 @@
+import { workspaceAlert as Alert } from '@/lib/workspaceAlert';
 import React, {useEffect, useState} from 'react';
-import {ActivityIndicator, Alert, ScrollView, TextInput, View} from 'react-native';
+import {ActivityIndicator, ScrollView, TextInput, View} from 'react-native';
 import {AppText, SecondaryButton} from '@/components/ui';
 import {apiClient} from '@/services/apiClient';
 import {useAppTheme} from '@/hooks/useAppTheme';

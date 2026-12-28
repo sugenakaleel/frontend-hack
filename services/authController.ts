@@ -607,16 +607,24 @@ export class MasariAuthController {
       return false;
     }
 
+    return this.completeFirebaseSignIn(() => {
+      if (!this.authAdapter.emitsCredentialStage) {
+        recordAuthDiagnosticStage('FIREBASE_CREDENTIAL_CREATED');
+      }
+      return this.authAdapter.signInWithGoogleTokens(tokens);
+    });
+  }
+
+  public async completeFirebaseSignIn(signIn: () => Promise<MinimalFirebaseUser>): Promise<boolean> {
+    if (this.snapshot.isSigningIn) return false;
+    // Lock before opening the popup: Firebase may notify the observer before the popup resolves.
     this.manualSignInActive = true;
     this.emit({ isSigningIn: true, actionError: null });
 
     let firebaseUser: MinimalFirebaseUser | null = null;
     let firebaseTokenRetrieved = false;
     try {
-      if (!this.authAdapter.emitsCredentialStage) {
-        recordAuthDiagnosticStage('FIREBASE_CREDENTIAL_CREATED');
-      }
-      firebaseUser = await this.authAdapter.signInWithGoogleTokens(tokens);
+      firebaseUser = await signIn();
       recordAuthDiagnosticStage('FIREBASE_SIGN_IN_SUCCEEDED');
 
       const firebaseIdToken = await firebaseUser.getIdToken(true);

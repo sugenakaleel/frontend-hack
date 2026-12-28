@@ -18,9 +18,19 @@ export interface ReminderIO {
   language(): string;
   now(): number;
 }
+export type NotificationIO = Pick<ReminderIO, 'permission' | 'pending' | 'presented' | 'cancel' | 'dismiss' | 'schedule'> & {
+  // Browser permission prompts must run inside the initiating user gesture.
+  requestOnGesture?: () => Promise<boolean>;
+};
 const empty = (): Plan => ({ lead: 0, reviewAlerts: false, deadlines: {}, reviews: {} });
 export const reviewKey = (journey: string, topic: string) => JSON.stringify([journey, topic]);
 export const ownerPrefix = (owner: string) => `${reminderPrefix}${encodeURIComponent(owner)}:`;
+
+export function reminderMessage({ language, kind }: Pick<Alarm, 'kind' | 'language'>) {
+  const ar = language === 'ar';
+  const body = kind === 'review' ? (ar ? 'حان موعد مراجعة درس.' : 'A lesson is ready to review.') : (ar ? 'اقترب موعد التقديم لفرصة محفوظة.' : 'A saved opportunity deadline is approaching.');
+  return { title: ar ? 'تذكير دراسي' : 'Student reminder', body };
+}
 
 // Date-only UAE deadlines are reminded at 09:00 Gulf Standard Time; timed deadlines retain their offset.
 export function deadlineTime(value?: string | null): number | null {
@@ -32,12 +42,13 @@ export function deadlineTime(value?: string | null): number | null {
 }
 
 export class StudentReminders {
-  private io: ReminderIO;
+  private io: ReminderIO & NotificationIO;
   private epoch = 0;
   private tail: Promise<void> = Promise.resolve();
   private listeners = new Set<() => void>();
   private state = { owner: undefined as string | null | undefined, ready: false, plan: empty(), allowed: false, failed: false, deadlineOffline: false };
-  constructor(io: ReminderIO) { this.io = io; }
+  constructor(io: ReminderIO & NotificationIO) { this.io = io; }
+  deliveryFailed() { this.publish({ failed: true }); }
   snapshot = () => this.state;
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   private publish(patch: Partial<typeof this.state>) {
@@ -78,10 +89,11 @@ export class StudentReminders {
   }
   private change(owner: string, update: (plan: Plan) => Plan, prompt = false) {
     if (!owner || this.state.owner !== owner) return Promise.resolve();
+    const gesture = prompt && this.state.ready ? this.io.requestOnGesture?.().catch(() => false) : undefined;
     return this.enqueue(async live => {
       if (!this.state.ready) return;
       if (prompt) {
-        const allowed = await this.io.permission(true);
+        const allowed = await (gesture ?? this.io.permission(true));
         if (!live()) return;
         this.publish({ allowed });
         if (!allowed) return;

@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  Platform,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
@@ -194,6 +195,14 @@ export default function StartupLanguageSelectionScreen(): React.JSX.Element {
             )}
           </TouchTarget>
 
+          {Platform.OS === 'web' && (
+            <TouchTarget accessibilityRole="link" accessibilityLabel={isArabicPreview ? 'درس تجريبي' : 'Try a sample lesson'} style={styles.sampleLink} onPress={async () => {
+              await setAppLanguage(selected, { syncBackend: false });
+              router.push('../sample-lesson');
+            }}>
+              <AppText>{isArabicPreview ? 'جرّب درسًا دون تسجيل الدخول' : 'Try a lesson without signing in'}</AppText>
+            </TouchTarget>
+          )}
           <View style={styles.bottomSpacer} />
         </View>
       </ScrollView>
@@ -202,6 +211,7 @@ export default function StartupLanguageSelectionScreen(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
+  sampleLink: { alignSelf: 'center', padding: 12 },
   safeArea: {
     flex: 1,
     backgroundColor: masariColors.background,

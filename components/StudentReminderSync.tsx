@@ -8,7 +8,7 @@ import { usePreferencesStore } from '@/store/usePreferencesStore';
 
 // Use an authenticated snapshot, not optimistic workspace data or another session's cache.
 export function StudentReminderSync() {
-  const { owner, ready, plan: { lead } } = useSyncExternalStore(studentReminders.subscribe, studentReminders.snapshot);
+  const { owner, ready, plan: { lead } } = useSyncExternalStore(studentReminders.subscribe, studentReminders.snapshot, studentReminders.snapshot);
   const saved = useStudentWorkspaceStore(s => s.savedOpportunities);
   const pending = useStudentWorkspaceStore(s => s.pendingBookmarkIds.length);
   const language = usePreferencesStore(s => s.appLanguage);

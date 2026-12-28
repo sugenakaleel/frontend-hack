@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 
 import { isApiBaseUrlConfigured, publicConfig } from '@/config/env';
@@ -98,12 +99,24 @@ export class TypedApiClient {
     this.tokenProvider = provider;
   }
 
-  public async downloadLectureAsset(lectureId: string, artifactId: string, destination: string): Promise<string> {
+  private async lectureDownload(lectureId: string, artifactId: string) {
     const baseUrl = this.getBaseUrl();
     const token = await this.tokenProvider();
     if (!token || !isApiBaseUrlConfigured({ ...publicConfig, apiBaseUrl: baseUrl })) throw new Error('Authenticated download unavailable.');
     const path = `/api/v1/lectures/${encodeURIComponent(lectureId)}/assets/${encodeURIComponent(artifactId)}/download`;
-    const result = await FileSystem.downloadAsync(buildUrl(baseUrl, path), destination, { headers: { Authorization: `Bearer ${token}` } });
+    return { url: buildUrl(baseUrl, path), headers: { Authorization: `Bearer ${token}` } };
+  }
+
+  public async downloadLectureBlob(lectureId: string, artifactId: string): Promise<Blob> {
+    const { url, headers } = await this.lectureDownload(lectureId, artifactId);
+    const response = await fetch(url, { headers, cache: 'no-store' });
+    if (!response.ok) throw new Error('Asset download failed.');
+    return response.blob();
+  }
+
+  public async downloadLectureAsset(lectureId: string, artifactId: string, destination: string): Promise<string> {
+    const { url, headers } = await this.lectureDownload(lectureId, artifactId);
+    const result = await FileSystem.downloadAsync(url, destination, { headers });
     if (result.status !== 200) {
       await FileSystem.deleteAsync(destination, { idempotent: true });
       throw new Error('Asset download failed.');
@@ -236,6 +249,22 @@ export class TypedApiClient {
         status: 0,
         code: 'api_not_configured',
       });
+    }
+
+    if (Platform.OS === 'web') {
+      if (!/^(blob:|data:)/i.test(options.fileUri)) {
+        throw new ApiClientError({ status: 422, code: 'file_missing', message: 'Select a local file to upload.' });
+      }
+      const response = await fetch(options.fileUri);
+      if (!response.ok) throw new ApiClientError({ status: 422, code: 'file_missing', message: 'Could not read the selected file.' });
+      const blob = await response.blob();
+      const limit = options.maxBytes ?? 10 * 1024 * 1024;
+      if (!blob.size) throw new ApiClientError({ status: 422, code: 'file_missing', message: 'The selected file is empty.' });
+      if (blob.size > limit) throw new ApiClientError({ status: 413, code: 'file_too_large', message: `The file exceeds the ${limit / (1024 * 1024)} MiB upload limit.` });
+      const form = new FormData();
+      form.append(options.fieldName, blob.slice(0, blob.size, options.mimeType), options.filename ?? 'upload');
+      for (const [key, value] of Object.entries(options.parameters ?? {})) form.append(key, value);
+      return this.request<TResponse>(path, { method: 'POST', appLanguage: options.appLanguage, timeoutMs: options.timeoutMs ?? 90_000, body: form });
     }
 
     const normalizedUri =

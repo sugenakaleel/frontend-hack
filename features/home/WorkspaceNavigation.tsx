@@ -1,3 +1,4 @@
+import { MasariLiveAudio } from '@/modules/masari-live-audio';
 import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -67,8 +68,8 @@ export function WorkspaceNavigation({ onSelect, selectedTab }: {
   return <>
     <BottomNavigation activeTab={selectedTab ?? activeTab} onSelect={onSelect}
       labels={{ home: t('home.navHome'), explore: t('home.navExplore'), learning: t('home.navLearning'), profile: t('home.navProfile') }}
-      action={{ label: locale.isRTL ? 'إنشاء' : 'Create', hint: t('home.quickActionsHint'),
-        onPress: () => setOptionsOpen(true), onLongPress: () => openGuidance('voice') }} />
+      action={{ label: locale.isRTL ? 'إنشاء' : 'Create', hint: MasariLiveAudio.isAvailable() ? t('home.quickActionsHint') : t('home.quickActions'),
+        onPress: () => setOptionsOpen(true), onLongPress: () => openGuidance(MasariLiveAudio.isAvailable() ? 'voice' : 'text') }} />
     <Modal transparent animationType="fade" visible={optionsOpen} onRequestClose={close}>
       <View style={styles.backdrop}>
         <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={close} />
