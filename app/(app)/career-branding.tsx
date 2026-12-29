@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,8 +18,10 @@ import {
 import { useAuth } from '@/features';
 import { CvWorkspace } from '@/features/branding/CvWorkspace';
 import { PortfolioExport } from '@/features/branding/PortfolioExport';
+import { ProfileCvExport } from '@/features/branding/ProfileCvExport';
 import { useAppLocale } from '@/hooks/useAppLocale';
 import { homepageApi } from '@/services/homepageApi';
+import { onboardingApi } from '@/services/onboardingApi';
 import { useStudentWorkspaceStore } from '@/store/useStudentWorkspaceStore';
 import { masariColors, masariRadii, masariShadows, resolveSansFontFamily } from '@/styles/tokens';
 
@@ -33,7 +36,9 @@ function BrandingContent({ owner }: { owner: string }): React.JSX.Element {
   const { t } = useTranslation('common');
   const locale = useAppLocale();
   const router = useRouter();
-  const profile = useStudentWorkspaceStore((s) => s.ownerUid === owner ? s.profile : null);
+  const storedProfile = useStudentWorkspaceStore((s) => s.ownerUid === owner ? s.profile : null);
+  const saved = useQuery({ queryKey: ['branding', owner, 'profile'], enabled: !storedProfile, queryFn: () => onboardingApi.getProfile(), gcTime: 0, retry: false });
+  const profile = storedProfile ?? saved.data?.profile ?? null;
   const openProfileDestination = useStudentWorkspaceStore((s) => s.openProfileDestination);
 
   const [tab, setTab] = useState<BrandingTab>('resume');
@@ -105,6 +110,12 @@ function BrandingContent({ owner }: { owner: string }): React.JSX.Element {
             {t('mustaqbali.branding.truthNotice')}
           </AppText>
         </View>
+
+        {tab === 'resume' && <View style={[styles.card, masariShadows.card]}>
+          {!profile && saved.isFetching ? <AppText accessibilityLiveRegion="polite">{locale.isRTL ? 'جارٍ تحميل الملف الشخصي…' : 'Loading your profile…'}</AppText>
+            : !profile && saved.isError ? <SecondaryButton label={locale.isRTL ? 'إعادة تحميل الملف الشخصي' : 'Retry loading profile'} onPress={() => void saved.refetch()} />
+            : <ProfileCvExport profile={profile} />}
+        </View>}
 
         {(tab === 'resume' || tab === 'portfolio') && (
           <View style={[styles.card, masariShadows.card]}>

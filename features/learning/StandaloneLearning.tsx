@@ -1,7 +1,9 @@
+import { appLogger } from '@/utils/logger';
+import { requestFailureMessage } from '@/utils/requestFailureMessage';
 import { downloadBlob } from '@/utils/browserDownload';
 import { workspaceAlert as Alert } from '@/lib/workspaceAlert';
 import WebMaterialPreview from './WebMaterialPreview';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Platform, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -38,10 +40,18 @@ function Page({ title, children }: React.PropsWithChildren<{ title: string }>) {
     </ScreenContainer>
   );
 }
+class SharingUnavailable extends Error {}
+
 function Failure({ error }: { error: unknown }) {
-  return error instanceof Error ? (
-    <AppText accessibilityRole="alert">{error.message}</AppText>
-  ) : null;
+  const { language } = useAppLocale();
+  useEffect(() => {
+    if (error && !(error instanceof SharingUnavailable)) {
+      const status = error instanceof ApiClientError ? error.status : 'unknown';
+      appLogger.warn(`[MasariLearning] request_failed status=${status}`);
+    }
+  }, [error]);
+  if (!error) return null;
+  return <AppText accessibilityRole="alert">{error instanceof SharingUnavailable ? error.message : requestFailureMessage(language)}</AppText>;
 }
 
 export function FreeLesson() {
@@ -61,7 +71,7 @@ export function FreeLesson() {
       <AppText>
         {c(
           'Example: I checked 40 inventory records against receipts and corrected three duplicate entries. This shows attention to detail without claiming responsibility for the whole team.',
-          'مثال: راجعت ٤٠ سجل مخزون وطابقتها بالإيصالات وصححت ثلاثة قيود مكررة. هذا يوضح دقة العمل دون نسب إنجاز الفريق بأكمله إليك.',
+          'مثال: راجعت 40 سجل مخزون وطابقتها بالإيصالات وصححت ثلاثة قيود مكررة. هذا يوضح دقة العمل دون نسب إنجاز الفريق بأكمله إليك.',
         )}
       </AppText>
       <AppText weight="700">
@@ -88,7 +98,7 @@ export function FreeLesson() {
               )
             : c(
                 'Try again. A personal rating does not show what you did.',
-                'حاول مجدداً. التقييم الشخصي لا يوضح ما فعلته.',
+                'حاول مجددًا. التقييم الشخصي لا يوضح ما فعلته.',
               )}
         </AppText>
       )}
@@ -171,7 +181,7 @@ export function LearningPaths() {
             c('Analyse your saved profile?', 'تحليل ملفك المحفوظ؟'),
             c(
               'This uses your career analysis quota.',
-              'يستخدم هذا من حصة التحليل المهني.',
+              'يُحتسب هذا من رصيد التحليل المهني في حسابك.',
             ),
             [
               { text: c('Cancel', 'إلغاء'), style: 'cancel' },
@@ -189,7 +199,7 @@ export function LearningPaths() {
       <Failure
         error={paths.error || rec.error || save.error || discover.error}
       />
-      {paths.isPending && <AppText>{c('Loading…', 'جار التحميل…')}</AppText>}
+      {paths.isPending && <AppText>{c('Loading…', 'جارٍ التحميل…')}</AppText>}
       {rec.data?.map((r) => (
         <SecondaryButton
           key={r.career_id}
@@ -288,6 +298,10 @@ export function LectureStudio() {
         ? 5000
         : false,
   });
+  const jobFailed = detail.data?.latest_job?.status === 'failed' || !!detail.data?.latest_job?.error_message;
+  useEffect(() => {
+    if (jobFailed) appLogger.warn('[MasariLearning] lecture_job_failed');
+  }, [jobFailed, id]);
   const save = useMutation({
     mutationFn: async (action: 'create' | 'generate' | 'cancel') => {
       if (action === 'create') {
@@ -330,7 +344,7 @@ export function LectureStudio() {
         return;
       }
       if (!FS.cacheDirectory || !(await Sharing.isAvailableAsync()))
-        throw new Error(
+        throw new SharingUnavailable(
           c('File sharing is unavailable.', 'مشاركة الملفات غير متاحة.'),
         );
       const dest = FS.cacheDirectory + filename;
@@ -385,8 +399,7 @@ export function LectureStudio() {
         <>
           <AppText variant="subtitle">{detail.data.topic}</AppText>
           <AppText>
-            {detail.data.latest_job?.stage || detail.data.status}{' '}
-            {detail.data.latest_job?.error_message}
+            {jobFailed ? requestFailureMessage(language) : detail.data.latest_job?.stage || detail.data.status}
           </AppText>
           <SecondaryButton
             label={c('Refresh status', 'تحديث الحالة')}
@@ -414,8 +427,8 @@ export function LectureStudio() {
                 Alert.alert(
                   c('Generate lecture?', 'إنشاء المحاضرة؟'),
                   c(
-                    'Generation uses your account quota and may incur provider charges.',
-                    'يستخدم الإنشاء حصة حسابك وقد تترتب عليه رسوم.',
+                    'This uses your lecture generation allowance. Continue?',
+                    'يُحتسب هذا الطلب ضمن حصتك لإنشاء المحاضرات. هل تريد المتابعة؟',
                   ),
                   [
                     { text: c('Cancel', 'إلغاء'), style: 'cancel' },

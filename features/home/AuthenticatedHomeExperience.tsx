@@ -45,6 +45,7 @@ import {
   type StudentLearningPathItem,
   type VerifiedCourseRecommendationItem,
   type VerifiedOpportunityItem,
+  isOpportunityVerified,
 } from '@/services/homepageApi';
 import { learningApi } from '@/services/learningApi';
 import { useStudentWorkspaceStore } from '@/store/useStudentWorkspaceStore';
@@ -734,14 +735,7 @@ export function AuthenticatedHomeExperience(): React.JSX.Element {
                       verifiedCompensation={opp.verified_compensation ?? null}
                       summary={opp.summary || opp.description}
                       matchReason={matchReason}
-                      verified={Boolean(
-                        opp.verified ||
-                          opp.source_verified ||
-                          opp.verification_status === 'verified' ||
-                          opp.official_url ||
-                          opp.application_url ||
-                          opp.url,
-                      )}
+                      verified={isOpportunityVerified(opp)}
                       verifiedLabel={t('home.verifiedLabel')}
                       isSaved={isBookmarked}
                       bookmarkBusy={pendingBookmarkIds.includes(opp.id)}
@@ -948,7 +942,7 @@ export function AuthenticatedHomeExperience(): React.JSX.Element {
                           : null
                       }
                       summary={opp.summary || opp.description}
-                      verified
+                      verified={isOpportunityVerified(opp)}
                       verifiedLabel={t('home.verifiedLabel')}
                       isSaved
                       bookmarkBusy={pendingBookmarkIds.includes(opp.id)}
@@ -1224,7 +1218,7 @@ export function AuthenticatedHomeExperience(): React.JSX.Element {
                   matchReason={locale.language === 'ar' ? opp.match_reason_ar : opp.match_reason_en}
                   verifiedCompensation={opp.verified_compensation ?? null}
                   summary={opp.summary || opp.description}
-                  verified={Boolean(opp.verified || opp.source_verified || opp.verification_status === 'verified' || opp.official_url || opp.application_url || opp.url)}
+                  verified={isOpportunityVerified(opp)}
                   verifiedLabel={t(categoryFilter === 'specialist' && !applicationLinkFor(opp) ? 'home.officialInfoLabel' : 'home.verifiedLabel')}
                   isSaved={isBookmarked}
                   bookmarkBusy={pendingBookmarkIds.includes(opp.id)}

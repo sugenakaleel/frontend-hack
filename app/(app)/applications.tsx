@@ -111,7 +111,7 @@ export default function ApplicationTrackerScreen(): React.JSX.Element {
         )}
         {records.isPending ? (
           <AppText>
-            {locale.isRTL ? 'جار التحميل…' : 'Loading applications…'}
+            {locale.isRTL ? 'جارٍ التحميل…' : 'Loading applications…'}
           </AppText>
         ) : !hasAny ? (
           <EmptyState

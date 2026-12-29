@@ -47,7 +47,7 @@ function VideoMaterial(props: LinkProps) {
     : ar ? 'جارٍ التحقق من حالة الفيديو…' : 'Checking video status…';
   return <View style={{ gap: 6 }}><AppText accessibilityLiveRegion="polite">{msg}</AppText>
     {phase === 'waiting' && typeof status.data?.job?.progress_percent === 'number' && <AppText muted>{t('study.generationProgress', { progress: status.data.job.progress_percent })}</AppText>}
-    {(phase === 'failed' || phase === 'cancelled') && <><AppText muted>{ar ? 'قد تترتب رسوم على إعادة إنشاء الفيديو.' : 'Retrying video generation may incur provider charges.'}</AppText>
+    {(phase === 'failed' || phase === 'cancelled') && <><AppText muted>{t('study.cost')}</AppText>
       <SecondaryButton label={ar ? 'تأكيد وإعادة إنشاء الفيديو' : 'Confirm and retry video'} loading={retrying} onPress={() => { if (!client.isMutating({ mutationKey: retryKey })) retry.mutate(); }} /></>}
     {retry.isError && <AppText accessibilityRole="alert">{t('study.failed')}</AppText>}
   </View>;

@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
-import React from 'react';
+import React, { useEffect } from 'react';
+import { appLogger } from '@/utils/logger';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -9,6 +10,7 @@ import { masariColors } from '@/styles/tokens';
 export default function NotFoundRoute(): React.JSX.Element {
   const { t } = useTranslation('common');
   const router = useRouter();
+  useEffect(() => { appLogger.warn('[MasariNavigation] route_not_found'); }, []);
 
   return (
     <ScreenContainer

@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import { appLogger } from '@/utils/logger';
+import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { AppText, PrimaryButton, SecondaryButton } from '@/components/ui';
@@ -54,6 +55,12 @@ function Thread({ owner, jid, topicId, initialPrompt }: Props) {
   const turns = history.data?.pages.slice().reverse().flatMap(page => page.turns) ?? [];
   const sendStatus = send.error instanceof ApiClientError ? send.error.status : undefined;
   const historyStatus = history.error instanceof ApiClientError ? history.error.status : undefined;
+  useEffect(() => {
+    if (historyStatus === 404) appLogger.warn('[MasariChat] history_not_found status=404');
+  }, [historyStatus, history.errorUpdatedAt]);
+  useEffect(() => {
+    if (sendStatus === 404) appLogger.warn('[MasariChat] send_not_found status=404');
+  }, [sendStatus, send.error]);
   const disabled = !draft.trim() || send.isPending || !history.data || history.isFetchingNextPage || historyStatus === 401 || historyStatus === 403;
   return (
     <View style={{ padding: 16, gap: 12, borderRadius: 16, backgroundColor: theme.colors.surface }}>
@@ -61,7 +68,7 @@ function Thread({ owner, jid, topicId, initialPrompt }: Props) {
       <AppText muted>{ar ? 'اسأل عن المنهج والمواد المحفوظة، ثم افتح المصدر للتحقق أو اطرح سؤالًا متابعًا. عند غياب المدرّس، تعرض المحادثة مقتطفات دون ذكاء اصطناعي.' : 'Ask about your curriculum and saved materials. Open a source to check an answer, or ask a follow-up. Without a tutor, you’ll see a labeled lookup instead.'}</AppText>
       {!turns.length && !send.isPending && examples.map(text => <SecondaryButton compact key={text} label={text} onPress={() => setDraft(text)} />)}
       {history.isPending && <AppText muted>{ar ? 'جارٍ التحميل…' : 'Loading conversation…'}</AppText>}
-      {history.isError && <AppText accessibilityRole="alert">{ar ? 'تعذّر تحميل المحادثة. ' : 'Conversation history could not load. '}{chatError(historyStatus, ar)}</AppText>}
+      {history.isError && <AppText accessibilityRole="alert">{historyStatus !== 404 && (ar ? 'تعذّر تحميل المحادثة. ' : 'Conversation history could not load. ')}{chatError(historyStatus, ar)}</AppText>}
       {history.isError && <SecondaryButton label={ar ? 'إعادة تحميل المحادثة' : 'Retry loading conversation'} onPress={() => void history.refetch()} />}
       {history.hasNextPage && <SecondaryButton label={ar ? 'عرض الرسائل السابقة' : 'Show earlier messages'} loading={history.isFetchingNextPage} onPress={() => void history.fetchNextPage()} />}
       {turns.map(turn => (
@@ -80,7 +87,7 @@ function Thread({ owner, jid, topicId, initialPrompt }: Props) {
         </View>
       ))}
       <StudyInput label={ar ? 'سؤالك عن المنهج' : 'Your curriculum question'} value={draft} change={text => setDraft(text.slice(0, 1600))} multiline editable={!send.isPending} />
-      {send.isError && <AppText accessibilityRole="alert">{ar ? 'تعذّر تأكيد الإجابة. ' : 'No reply confirmed. '}{chatError(sendStatus, ar)}</AppText>}
+      {send.isError && <AppText accessibilityRole="alert">{sendStatus !== 404 && (ar ? 'تعذّر تأكيد الإجابة. ' : 'No reply confirmed. ')}{chatError(sendStatus, ar)}</AppText>}
       <PrimaryButton label={ar ? 'إرسال' : 'Send question'} disabled={disabled} loading={send.isPending} onPress={() => send.mutate('auto')} />
       {sendStatus && [502, 503, 504].includes(sendStatus) ? <SecondaryButton disabled={disabled} label={ar ? 'بحث دون ذكاء اصطناعي' : 'Search sources without AI'} onPress={() => send.mutate('lookup')} /> : null}
     </View>

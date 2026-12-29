@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, BackHandler, ScrollView, StyleSheet, View } from 'react-native';
-import InterviewerPortrait from './InterviewerPortrait';
+import { useFocusEffect } from 'expo-router';
 import { AppText, PrimaryButton, SecondaryButton, StatusBadge } from '@/components/ui';
 import { publicConfig } from '@/config/env';
 import { useAppTheme } from '@/hooks/useAppTheme';
@@ -9,24 +9,24 @@ import { createReactNativeWebSocket, nativeLiveAudioEngineAdapter } from '@/serv
 import InterviewCallCamera from './InterviewCallCamera';
 import { initialCallState, InterviewCallSession, interviewCallUrl } from './interviewCallSession';
 
-interface Props { sessionId: string; ar: boolean; onExit: () => void; onCompleted: () => void }
+interface Props { sessionId: string; ar: boolean; cameraEnabled: boolean; setCameraEnabled: (value: boolean) => void; onExit: () => void; onCompleted: () => void }
 const messages = {
   en: {
     title: 'AI interviewer', idle: 'Microphone and camera are off.', permission: 'Checking microphone permission…',
     connecting: 'Connecting to your interviewer…', listening: 'Listening to you', speaking: 'Interviewer speaking', muted: 'Your microphone is muted',
     denied: 'Microphone access was denied. Allow it in device settings to start the call.',
-    unavailable: 'Live audio requires the native Masari mobile app.', error: 'Call disconnected. Start again to reconnect.',
+    unavailable: 'Live audio is unavailable here. Try the Masari app or a supported browser.', error: 'Call disconnected. Start again to reconnect.',
     paused: 'Call paused. Start again when you’re ready.', completed: 'Interview complete',
-    hint: 'Speak naturally. You can interrupt the interviewer. Your camera stays off unless you turn on the local preview.',
+    hint: 'Speak naturally. You can interrupt the interviewer. Your camera preview stays on this device.',
     start: 'Start voice call', mute: 'Mute microphone', unmute: 'Unmute microphone', hang: 'Hang up', back: 'Back to interview',
   },
   ar: {
-    title: 'المحاور بالذكاء الاصطناعي', idle: 'الميكروفون والكاميرا مغلقان.', permission: 'جارٍ التحقق من إذن الميكروفون…',
+    title: 'المحاور', idle: 'الميكروفون والكاميرا مغلقان.', permission: 'جارٍ التحقق من إذن الميكروفون…',
     connecting: 'جارٍ الاتصال بالمحاور…', listening: 'المحاور يستمع إليك', speaking: 'المحاور يتحدث', muted: 'الميكروفون مكتوم',
     denied: 'لم يُسمح باستخدام الميكروفون. اسمح به من إعدادات الجهاز لبدء المكالمة.',
-    unavailable: 'يتطلب الصوت المباشر تطبيق مساري على الهاتف.', error: 'انقطع الاتصال. ابدأ المكالمة من جديد.',
-    paused: 'المكالمة متوقفة. ابدأ مجدداً عندما تكون جاهزاً.', completed: 'اكتملت المقابلة',
-    hint: 'تحدث بشكل طبيعي. يمكنك مقاطعة المحاور. تبقى الكاميرا مغلقة ما لم تشغّل المعاينة المحلية.',
+    unavailable: 'الصوت المباشر غير متاح هنا. يمكنك استخدام تطبيق مساري أو متصفح مدعوم.', error: 'انقطع الاتصال. ابدأ المكالمة من جديد.',
+    paused: 'المكالمة متوقفة. يمكنك استئنافها في أي وقت.', completed: 'اكتملت المقابلة',
+    hint: 'يمكنك التحدث بطبيعتك ومقاطعة المحاور. تظهر معاينة الكاميرا على جهازك فقط.',
     start: 'بدء مكالمة صوتية', mute: 'كتم الميكروفون', unmute: 'تشغيل الميكروفون', hang: 'إنهاء المكالمة', back: 'العودة إلى المقابلة',
   },
 };
@@ -35,7 +35,7 @@ export default function InterviewCall(props: Props) {
   return <CallView key={props.sessionId} {...props} />;
 }
 
-function CallView({ sessionId, ar, onExit, onCompleted }: Props) {
+function CallView({ sessionId, ar, cameraEnabled, setCameraEnabled, onExit, onCompleted }: Props) {
   const { colors } = useAppTheme();
   const t = messages[ar ? 'ar' : 'en'];
   const current = useRef<InterviewCallSession | null>(null);
@@ -68,8 +68,7 @@ function CallView({ sessionId, ar, onExit, onCompleted }: Props) {
   const active = state.phase === 'live';
   const busy = state.phase === 'permission' || state.phase === 'connecting';
   const status = state.phase === 'live' ? (state.speaking ? t.speaking : state.muted ? t.muted : t.listening) : t[state.phase];
-  const avatar = <InterviewerPortrait live={active} speaking={active && state.speaking}
-    label={ar ? 'رسم توضيحي للمحاور بالذكاء الاصطناعي' : 'Illustrated portrait of the AI interviewer'} />;
+  useFocusEffect(useCallback(() => () => current.current?.pause(), []));
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={[styles.page, { direction: ar ? 'rtl' : 'ltr' }]}>
       <View style={styles.badgeRow}>
@@ -79,7 +78,7 @@ function CallView({ sessionId, ar, onExit, onCompleted }: Props) {
           label={t.title}
         />
       </View>
-      {active ? <InterviewCallCamera sessionId={sessionId} ar={ar}>{avatar}</InterviewCallCamera> : avatar}
+      {active && <InterviewCallCamera sessionId={sessionId} ar={ar} enabled={cameraEnabled} setEnabled={setCameraEnabled} />}
       <AppText variant="subtitle" weight="700" accessibilityLiveRegion="polite" style={styles.center}>{status}</AppText>
       {active && state.speaking && state.muted ? <AppText variant="caption" muted style={styles.center}>{t.muted}</AppText> : null}
       <AppText variant="bodySmall" muted style={styles.center}>{t.hint}</AppText>

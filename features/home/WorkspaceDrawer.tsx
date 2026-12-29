@@ -147,7 +147,7 @@ export function WorkspaceDrawer({
     if (item.planned) {
       Alert.alert(
         t(item.labelKey),
-        `${t('mustaqbali.header.plannedTitle')}\n\n${t('mustaqbali.header.plannedBody')}`,
+        t('mustaqbali.header.plannedBody'),
       );
       return;
     }

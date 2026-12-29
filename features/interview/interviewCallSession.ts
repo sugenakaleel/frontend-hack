@@ -118,7 +118,7 @@ export class InterviewCallSession {
               this.patch({ speaking: false });
               break;
             case 'turn_complete':
-              // Generation ended; queued PCM can still be playing. Native playback drives the avatar.
+              // Queued audio can still be playing; playback events drive the speaking status.
               break;
             case 'completed':
               this.release('completed');

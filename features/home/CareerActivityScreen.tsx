@@ -62,7 +62,7 @@ function Activity({ mode, owner }: { mode: Mode; owner: string }) {
       c('Practise all workplace scenarios.', 'تدرّب على جميع مواقف العمل.'),
     ],
     [
-      c('Career player', 'لاعب مهني'),
+      c('Career player', 'مشارك في التحديات'),
       c('Finish one career quiz.', 'أكمل اختباراً مهنياً.'),
     ],
     [
@@ -88,7 +88,7 @@ function Activity({ mode, owner }: { mode: Mode; owner: string }) {
           <SecondaryButton
             label={c(
               'Could not load your progress. Retry',
-              'تعذر تحميل تقدمك. أعد المحاولة',
+              'تعذّر تحميل تقدمك. أعد المحاولة',
             )}
             onPress={() => void query.refetch()}
           />

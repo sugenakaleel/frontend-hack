@@ -10,6 +10,7 @@ import type {
   AuthTokenProvider,
 } from '@/types/api';
 import type { AppLanguage } from '@/types/i18n';
+import { requestFailureMessage } from '../utils/requestFailureMessage.ts';
 import { appLogger } from '@/utils/logger';
 
 export interface MultipartUploadOptions {
@@ -124,6 +125,11 @@ export class TypedApiClient {
     return result.uri;
   }
 
+  private missingConfiguration(language = this.languageProvider()): ApiClientError {
+    appLogger.warn('[MasariApi] api_not_configured');
+    return new ApiClientError({ message: requestFailureMessage(language), status: 0, code: 'api_not_configured' });
+  }
+
   public setLanguageProvider(provider: () => AppLanguage): void {
     this.languageProvider = provider;
   }
@@ -134,11 +140,7 @@ export class TypedApiClient {
   ): Promise<TResponse> {
     const baseUrl = this.getBaseUrl().replace(/\/+$/, '');
     if (!isApiBaseUrlConfigured({ ...publicConfig, apiBaseUrl: baseUrl })) {
-      throw new ApiClientError({
-        message: 'Backend API base URL is not configured in EXPO_PUBLIC_API_BASE_URL.',
-        status: 0,
-        code: 'api_not_configured',
-      });
+      throw this.missingConfiguration(options.appLanguage);
     }
 
     const method = options.method ?? 'GET';
@@ -244,11 +246,7 @@ export class TypedApiClient {
   ): Promise<TResponse> {
     const baseUrl = this.getBaseUrl().replace(/\/+$/, '');
     if (!isApiBaseUrlConfigured({ ...publicConfig, apiBaseUrl: baseUrl })) {
-      throw new ApiClientError({
-        message: 'Backend API base URL is not configured in EXPO_PUBLIC_API_BASE_URL.',
-        status: 0,
-        code: 'api_not_configured',
-      });
+      throw this.missingConfiguration(options.appLanguage);
     }
 
     if (Platform.OS === 'web') {
@@ -260,7 +258,7 @@ export class TypedApiClient {
       const blob = await response.blob();
       const limit = options.maxBytes ?? 10 * 1024 * 1024;
       if (!blob.size) throw new ApiClientError({ status: 422, code: 'file_missing', message: 'The selected file is empty.' });
-      if (blob.size > limit) throw new ApiClientError({ status: 413, code: 'file_too_large', message: `The file exceeds the ${limit / (1024 * 1024)} MiB upload limit.` });
+      if (blob.size > limit) throw new ApiClientError({ status: 413, code: 'file_too_large', message: options.appLanguage === 'ar' ? `يتجاوز حجم الملف الحد المسموح به (${limit / (1024 * 1024)} ميغابايت).` : `The file exceeds the ${limit / (1024 * 1024)} MB upload limit.` });
       const form = new FormData();
       form.append(options.fieldName, blob.slice(0, blob.size, options.mimeType), options.filename ?? 'upload');
       for (const [key, value] of Object.entries(options.parameters ?? {})) form.append(key, value);
@@ -296,7 +294,7 @@ export class TypedApiClient {
         }
         if (fileSizeBytes > maxBytes) {
           throw new ApiClientError({
-            message: `The file exceeds the ${maxBytes / (1024 * 1024)} MiB upload limit.`,
+            message: options.appLanguage === 'ar' ? `يتجاوز حجم الملف الحد المسموح به (${maxBytes / (1024 * 1024)} ميغابايت).` : `The file exceeds the ${maxBytes / (1024 * 1024)} MB upload limit.`,
             status: 413,
             code: 'file_too_large',
           });

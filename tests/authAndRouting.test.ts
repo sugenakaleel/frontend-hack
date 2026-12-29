@@ -287,6 +287,7 @@ describe('Masari Auth Initialization, Routing Guards, Google Login & Sign-Out Te
     });
     await controller.startInitialization();
     assert.equal(controller.getSnapshot().status, 'init_error');
+    assert.equal(controller.getSnapshot().initErrorMessage, 'Something went wrong. Please try again in a moment.');
     assert.equal(controller.getSnapshot().session, null);
 
     await controller.resetCorruptedSessionToLogin();
@@ -698,9 +699,11 @@ describe('Masari Auth Initialization, Routing Guards, Google Login & Sign-Out Te
     assert.equal(controller.getSnapshot().actionError?.messageKey, 'auth.googleClientMismatchError');
     assert.notEqual(controller.getSnapshot().actionError?.messageKey, missingConfigKey);
 
-    // Invalid redirect URI OAuth error reporting
-    controller.reportOAuthFailure('invalid_redirect_uri');
-    assert.equal(controller.getSnapshot().actionError?.code, 'invalid_redirect_uri');
+    for (const code of ['invalid_redirect_uri', 'custom_scheme_disabled']) {
+      controller.reportOAuthFailure(code);
+      assert.equal(controller.getSnapshot().actionError?.code, code);
+      assert.equal(controller.getSnapshot().actionError?.fallbackMessage, 'تعذّر إكمال الطلب الآن. يُرجى المحاولة بعد قليل.');
+    }
 
     // Attempt 1: Firebase succeeds, backend 503 fails -> user stays unauthenticated, retry is armed!
     const attempt1 = await controller.completeGoogleSignIn({

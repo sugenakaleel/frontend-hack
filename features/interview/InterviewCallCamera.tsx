@@ -1,41 +1,29 @@
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import SelfView, { type SelfViewHandle } from './SelfView';
 import * as FileSystem from 'expo-file-system/legacy';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform, StyleSheet, View } from 'react-native';
 import { workspaceAlert as Alert } from '@/lib/workspaceAlert';
 import { AppText, SecondaryButton } from '@/components/ui';
 import { apiClient } from '@/services/apiClient';
 
-export default function InterviewCallCamera({ ar, sessionId, children }: React.PropsWithChildren<{ ar: boolean; sessionId: string }>) {
-  const [permission, request] = useCameraPermissions();
-  const [preview, setPreview] = useState(false), [ready, setReady] = useState(false);
+interface Props { ar: boolean; sessionId: string; enabled: boolean; setEnabled: (value: boolean) => void }
+
+export default function InterviewCallCamera({ ar, sessionId, enabled, setEnabled }: Props) {
+  const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false), [notice, setNotice] = useState('');
-  const camera = useRef<CameraView>(null);
+  const camera = useRef<SelfViewHandle>(null);
   const epoch = useRef(0), locked = useRef(false), upload = useRef<AbortController | null>(null);
-  const unavailable = ar ? 'تعذّر استخدام الكاميرا. يمكنك متابعة المقابلة صوتياً.' : 'Camera unavailable. You can continue by voice.';
+  const cameraOff = ar ? 'الكاميرا مغلقة. يمكنك متابعة المقابلة بالصوت فقط.' : 'Camera off. You can continue by voice alone.';
 
   function reset() {
     ++epoch.current;
     upload.current?.abort();
     locked.current = false;
   }
-  function hide() {
-    reset(); setPreview(false); setReady(false); setBusy(false); setNotice('');
-  }
-  useEffect(() => () => reset(), []);
-
-  async function toggle() {
-    if (preview) { hide(); return; }
-    if (locked.current) return;
-    const id = epoch.current;
-    locked.current = true;
-    try {
-      const granted = permission?.granted || (await request()).granted;
-      if (epoch.current !== id || AppState.currentState === 'background') return;
-      setPreview(granted); setNotice(granted ? '' : unavailable);
-    } catch { if (epoch.current === id) setNotice(unavailable); }
-    finally { if (epoch.current === id) locked.current = false; }
-  }
+  const turnOff = useCallback(() => {
+    reset(); setReady(false); setBusy(false); setNotice(''); setEnabled(false);
+  }, [setEnabled]);
+  useEffect(() => reset, []);
 
   async function shareOneFrame(id: number) {
     if (epoch.current !== id || locked.current || !camera.current || AppState.currentState !== 'active') return;
@@ -44,7 +32,7 @@ export default function InterviewCallCamera({ ar, sessionId, children }: React.P
     upload.current = controller;
     let uri: string | undefined;
     try {
-      const photo = await camera.current.takePictureAsync({ quality: 0.25, base64: true, exif: false });
+      const photo = await camera.current.capture();
       uri = photo?.uri;
       if (epoch.current !== id || AppState.currentState !== 'active') return;
       if (!photo?.base64) throw new Error('No image');
@@ -67,18 +55,18 @@ export default function InterviewCallCamera({ ar, sessionId, children }: React.P
     ]);
   }
   return <View style={styles.section}>
-    <View style={styles.stage}>{children}
-      {preview && <View style={styles.tile}><CameraView ref={camera} facing="front" mode="picture" mirror mute style={StyleSheet.absoluteFill}
-        onCameraReady={() => setReady(true)} onMountError={() => { hide(); setNotice(unavailable); }} /></View>}
-    </View>
-    <SecondaryButton compact icon={preview ? 'videocam-off-outline' : 'videocam-outline'} onPress={() => { void toggle(); }}
-      label={preview ? (ar ? 'إغلاق المعاينة' : 'Close preview') : (ar ? 'معاينة الكاميرا محلياً' : 'Preview camera locally')} />
-    {preview && <SecondaryButton compact icon="scan-outline" disabled={!ready || busy} loading={busy} onPress={confirmFrame}
+    {enabled ? <>
+      <View style={styles.stage}><SelfView ref={camera} onReady={() => setReady(true)} onUnavailable={turnOff} /></View>
+      <AppText variant="caption" muted>{ready ? (ar ? 'صورتك · معاينة على جهازك فقط' : 'You · Local camera preview') : (ar ? 'جارٍ فتح الكاميرا…' : 'Opening camera…')}</AppText>
+    </> : <AppText variant="bodySmall" accessibilityLiveRegion="polite">{cameraOff}</AppText>}
+    <SecondaryButton compact icon={enabled ? 'videocam-off-outline' : 'videocam-outline'} onPress={enabled ? turnOff : () => setEnabled(true)}
+      label={enabled ? (ar ? 'إيقاف الكاميرا' : 'Turn camera off') : (ar ? 'تشغيل الكاميرا' : 'Turn camera on')} />
+    {enabled && ready && <SecondaryButton compact icon="scan-outline" disabled={!ready || busy} loading={busy} onPress={confirmFrame}
       label={ar ? 'فحص الإضاءة والإطار' : 'Check lighting and framing'} />}
     {!!notice && <AppText variant="bodySmall" accessibilityLiveRegion="polite">{notice}</AppText>}
   </View>;
 }
 const styles = StyleSheet.create({
-  section: { gap: 8 }, stage: { justifyContent: 'center', alignItems: 'center', minHeight: 248, direction: 'ltr' },
-  tile: { position: 'absolute', right: 2, bottom: 2, width: 82, height: 110, borderRadius: 12, overflow: 'hidden' },
+  section: { width: '100%', maxWidth: 460, gap: 8 },
+  stage: { width: '100%', aspectRatio: 4 / 3, borderRadius: 16, overflow: 'hidden', backgroundColor: '#152427' },
 });

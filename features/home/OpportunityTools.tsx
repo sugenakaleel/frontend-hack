@@ -89,7 +89,7 @@ export function NafisProgrammes() {
         {isRTL ? 'برامج نافس الموثقة' : 'Verified Nafis programmes'}
       </AppText>
       {result.isPending && (
-        <AppText>{isRTL ? 'جار التحميل…' : 'Loading…'}</AppText>
+        <AppText>{isRTL ? 'جارٍ التحميل…' : 'Loading…'}</AppText>
       )}
       {result.error && (
         <>

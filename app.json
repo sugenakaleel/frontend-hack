@@ -42,7 +42,7 @@
     },
     "android": {
       "package": "ae.masari.mobile",
-      "versionCode": 2,
+      "versionCode": 4,
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
       "permissions": [
         "android.permission.RECORD_AUDIO",

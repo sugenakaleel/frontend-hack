@@ -11,6 +11,8 @@ import type {
   ProfilePhotoStatus,
 } from '../types/onboarding.ts';
 import { validateBackendGoogleSessionResponse } from './authSchemas.ts';
+import { appLogger } from '../utils/logger.ts';
+import { requestFailureMessage } from '../utils/requestFailureMessage.ts';
 import { recordAuthDiagnosticStage } from './authStageLogger.ts';
 
 export interface MinimalFirebaseUser {
@@ -65,7 +67,8 @@ type AuthFailureSource = 'firebase' | 'backend';
 
 function classifyAuthError(
   error: unknown,
-  source: AuthFailureSource = 'backend',
+  source: AuthFailureSource,
+  language: AppLanguage,
 ): AuthActionError {
   const errObj = typeof error === 'object' && error !== null ? error : {};
   const code = String((errObj as { code?: unknown }).code ?? '').toLowerCase();
@@ -75,8 +78,7 @@ function classifyAuthError(
     return {
       code: 'configuration_missing',
       messageKey: 'auth.configMissingError',
-      fallbackMessage:
-        'Backend API URL or Google Sign-In configuration is missing. Check .env.local.',
+      fallbackMessage: requestFailureMessage(language),
     };
   }
 
@@ -261,10 +263,11 @@ export class MasariAuthController {
 
     const initResult = this.authAdapter.initialize();
     if (initResult.status === 'error') {
+      appLogger.warn('[MasariAuth] provider_initialization_failed');
       this.emit({
         status: 'init_error',
         session: null,
-        initErrorMessage: initResult.message,
+        initErrorMessage: requestFailureMessage(this.getAppLanguage()),
       });
       return;
     }
@@ -296,10 +299,11 @@ export class MasariAuthController {
           void this.handleRestoredOrChangedUser(user, !initialResolved).finally(finishInitial);
         },
         () => {
+          appLogger.warn('[MasariAuth] saved_session_check_failed');
           this.emit({
             status: 'init_error',
             session: null,
-            initErrorMessage: 'Unable to verify persisted authentication session.',
+            initErrorMessage: requestFailureMessage(this.getAppLanguage()),
           });
           finishInitial();
         },
@@ -350,17 +354,17 @@ export class MasariAuthController {
           status: 'unauthenticated',
           session: null,
           canRetryBackendSync: false,
-          actionError: isInitialStartup ? null : classifyAuthError(error, failureSource),
+          actionError: isInitialStartup ? null : classifyAuthError(error, failureSource, this.getAppLanguage()),
         });
         return;
       }
       if (isInitialStartup) {
+        appLogger.warn(`[MasariAuth] saved_session_restore_failed source=${failureSource}`);
         this.emit({
           status: 'init_error',
           session: null,
           canRetryBackendSync: false,
-          initErrorMessage:
-            'Unable to verify your Masari session with the server. Check your connection and retry.',
+          initErrorMessage: requestFailureMessage(this.getAppLanguage()),
         });
       } else {
         this.pendingBackendSyncUser = user;
@@ -368,7 +372,7 @@ export class MasariAuthController {
           status: 'unauthenticated',
           session: null,
           canRetryBackendSync: true,
-          actionError: classifyAuthError(error, failureSource),
+          actionError: classifyAuthError(error, failureSource, this.getAppLanguage()),
         });
       }
     }
@@ -458,40 +462,27 @@ export class MasariAuthController {
   }
 
   public reportMissingConfiguration(): void {
+    appLogger.warn('[MasariAuth] sign_in_configuration_missing');
     this.emit({
       isSigningIn: false,
       actionError: {
         code: 'configuration_missing',
         messageKey: 'auth.configMissingError',
-        fallbackMessage:
-          'Google Sign-In is not configured yet. Add the public Firebase and Google OAuth client IDs in .env.local.',
+        fallbackMessage: requestFailureMessage(this.getAppLanguage()),
       },
     });
   }
 
   public reportOAuthFailure(errorCode: string): void {
     const normalized = errorCode.toLowerCase();
-    if (normalized === 'invalid_redirect_uri') {
+    if (normalized === 'invalid_redirect_uri' || normalized === 'custom_scheme_disabled') {
+      appLogger.warn(`[MasariAuth] ${normalized}`);
       this.emit({
         isSigningIn: false,
         actionError: {
-          code: 'invalid_redirect_uri',
-          messageKey: 'auth.invalidRedirectError',
-          fallbackMessage:
-            'Google OAuth redirect URI is invalid for this platform build.',
-        },
-      });
-      return;
-    }
-
-    if (normalized === 'custom_scheme_disabled') {
-      this.emit({
-        isSigningIn: false,
-        actionError: {
-          code: 'custom_scheme_disabled',
-          messageKey: 'auth.customSchemeDisabledError',
-          fallbackMessage:
-            'Enable "Custom URI scheme" under Advanced settings on the Android OAuth client in Google Cloud Console, then try again.',
+          code: normalized,
+          messageKey: normalized === 'invalid_redirect_uri' ? 'auth.invalidRedirectError' : 'auth.customSchemeDisabledError',
+          fallbackMessage: requestFailureMessage(this.getAppLanguage()),
         },
       });
       return;
@@ -671,7 +662,7 @@ export class MasariAuthController {
           session: null,
           isSigningIn: false,
           canRetryBackendSync: true,
-          actionError: classifyAuthError(error, failureSource),
+          actionError: classifyAuthError(error, failureSource, this.getAppLanguage()),
         });
         return false;
       }
@@ -683,7 +674,7 @@ export class MasariAuthController {
         session: null,
         isSigningIn: false,
         canRetryBackendSync: false,
-        actionError: classifyAuthError(error, failureSource),
+        actionError: classifyAuthError(error, failureSource, this.getAppLanguage()),
       });
       return false;
     } finally {
@@ -756,7 +747,7 @@ export class MasariAuthController {
           session: null,
           isSigningIn: false,
           canRetryBackendSync: false,
-          actionError: classifyAuthError(error, failureSource),
+          actionError: classifyAuthError(error, failureSource, this.getAppLanguage()),
         });
         return false;
       }
@@ -767,7 +758,7 @@ export class MasariAuthController {
         session: null,
         isSigningIn: false,
         canRetryBackendSync: true,
-        actionError: classifyAuthError(error, failureSource),
+        actionError: classifyAuthError(error, failureSource, this.getAppLanguage()),
       });
       return false;
     } finally {

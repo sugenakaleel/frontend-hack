@@ -2,6 +2,15 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createCvClient, parseTerms } from '../features/branding/cvClient.ts';
 import { portfolioText } from '../features/branding/portfolio.ts';
+import { profileCv, cvPdfRequest } from '../features/branding/profileCv.ts';
+
+test('profile PDF uses only previewed content and never includes a photo in text-only templates', () => {
+  const p = { full_name: ' Student ', email: 'a@example.invalid', skills: ['SQL', 'SQL'], employment_experience: [], internship_experience: [], projects: ['Project'], academic_achievements: [], certifications: [], languages_spoken: [], cv_document_ids: ['private-id'], additional_information: 'private note' } as unknown as MasariStudentProfile;
+  const cv = profileCv(p, key => key.split('.').pop()!);
+  assert.deepEqual(cv, { name: 'Student', contact: ['a@example.invalid'], sections: [{ heading: 'secSkills', lines: ['SQL'] }, { heading: 'secProjects', lines: ['Project'] }] });
+  for (const layout of ['classic', 'modern'] as const) assert.ok(!('photo' in cvPdfRequest(cv, layout, 'en', 'jpeg')));
+  assert.equal(cvPdfRequest(cv, 'portrait', 'ar', 'jpeg').photo, 'jpeg');
+});
 import type { ApiRequestOptions } from '../types/api.ts';
 import type { MasariStudentProfile } from '../types/onboarding.ts';
 

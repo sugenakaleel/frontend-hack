@@ -3,6 +3,23 @@ import { it } from 'node:test';
 import { InterviewCallSession, initialCallState, interviewCallUrl } from '../features/interview/interviewCallSession.ts';
 import type { LiveAudioEngineAdapter, MinimalWebSocketLike } from '../services/geminiLiveCallClient.ts';
 
+import { openLocalCamera } from '../features/interview/localCameraStream.ts';
+
+it('releases a browser camera even if permission arrives after the interview closes', async () => {
+  for (const closeWhileWaiting of [false, true]) {
+    let attached = 0, stopped = 0;
+    let grant!: (stream: MediaStream) => void;
+    const close = openLocalCamera(() => new Promise(resolve => { grant = resolve; }), () => { attached++; }, () => assert.fail('unexpected camera error'));
+    await Promise.resolve();
+    if (closeWhileWaiting) close();
+    grant({ getTracks: () => [{ stop: () => { stopped++; } }] } as unknown as MediaStream);
+    await new Promise(resolve => setImmediate(resolve));
+    if (!closeWhileWaiting) close();
+    assert.equal(attached, closeWhileWaiting ? 0 : 1);
+    assert.equal(stopped, 1);
+  }
+});
+
 function setup(permission = async () => true) {
   let state = initialCallState, starts = 0, stops = 0, removed = 0, flushed = 0, completed = 0, connected = 0;
   const sent: unknown[] = [], played: unknown[] = [];

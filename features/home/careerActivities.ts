@@ -73,7 +73,7 @@ export const questions: readonly Question[] = [
     id: 'portfolio',
     prompt: [
       'Which portfolio entry shows evidence of a skill?',
-      'أي عنصر في ملف الأعمال يقدم دليلاً على مهارة؟',
+      'أي عنصر في معرض الأعمال يقدم دليلاً على مهارة؟',
     ],
     choices: [
       [

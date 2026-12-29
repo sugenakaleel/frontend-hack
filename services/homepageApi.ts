@@ -142,6 +142,12 @@ export interface CareerChatResponse {
   readonly data_notice?: string | null;
 }
 
+export function isOpportunityVerified(item: VerifiedOpportunityItem): boolean {
+  return item.verification_status != null
+    ? item.verification_status === 'verified'
+    : item.verified === true || item.source_verified === true;
+}
+
 export function normalizeOpportunitySnapshot(
   raw: VerifiedOpportunityItem,
 ): VerifiedOpportunityItem {
@@ -155,12 +161,7 @@ export function normalizeOpportunitySnapshot(
     application_deadline: raw.application_deadline || raw.deadline || null,
     official_url:
       raw.application_url || raw.official_url || raw.url || raw.source_url || '',
-    verified:
-      raw.verified ??
-      raw.source_verified ??
-      (raw.verification_status
-        ? raw.verification_status === 'verified'
-        : true),
+    verified: isOpportunityVerified(raw),
   };
 }
 

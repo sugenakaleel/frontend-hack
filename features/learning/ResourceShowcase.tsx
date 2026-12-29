@@ -68,7 +68,7 @@ function Deck({ value }: { value: unknown }) {
       <AppText variant={revealed ? 'body' : 'subtitle'} weight={revealed ? '400' : '700'}>{revealed ? card.back : card.front}</AppText>
       <AppText variant="caption" muted>{t('study.showcase.flip')}</AppText>
     </Pressable>
-    {revealed && <View style={{flexDirection:rowDirection,flexWrap:'wrap',gap:6}}>{(['again','unsure','known'] as const).map(r => <SecondaryButton compact key={r} label={({again:ar?'لا أعرف':"Don't know",unsure:ar?'غير متأكد':'Not sure',known:ar?'أعرف':'Know'})[r]} onPress={() => rate(r)} />)}</View>}
+    {revealed && <View style={{flexDirection:rowDirection,flexWrap:'wrap',gap:6}}>{(['again','unsure','known'] as const).map(r => <SecondaryButton compact key={r} label={({again:ar?'لا أعرف':"Don't know",unsure:ar?'لا أعرف بعد':'Not sure',known:ar?'أعرف':'Know'})[r]} onPress={() => rate(r)} />)}</View>}
     <View style={{ flexDirection: rowDirection, flexWrap: 'wrap', gap: 8 }}>
       <SecondaryButton compact label={t('study.showcase.previous')} disabled={!index} onPress={() => move(index - 1)} />
       <SecondaryButton compact label={t('study.showcase.next')} disabled={index + 1 === order.length} onPress={() => move(index + 1)} />

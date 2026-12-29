@@ -100,6 +100,7 @@ function Workspace(): React.JSX.Element {
   const [retry, setRetry] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [inCall, setInCall] = useState(false);
+  const [cameraEnabled, setCameraEnabled] = useState(true);
   const [evidence, showEvidence] = useState(false);
 
   const resumable = rows.find((row) => row.status === 'active' || row.status === 'paused');
@@ -231,12 +232,12 @@ function Workspace(): React.JSX.Element {
   const needsGuardian = ageOK && years < 18;
   const roleOK = role.trim().length >= 2;
   const consentSteps: string[] = [];
-  if (!ageOK) consentSteps.push(tr('Enter an age from 13 to 100.', 'أدخل عمراً بين ١٣ و١٠٠ سنة.'));
+  if (!ageOK) consentSteps.push(tr('Enter an age from 13 to 100.', 'أدخل عمراً بين 13 و100 سنة.'));
   if (!consent)
     consentSteps.push(
       tr(
         'Confirm that you agree to save transcripts and feedback for 90 days.',
-        'أكّد موافقتك على حفظ النص والملاحظات لمدة ٩٠ يوماً.',
+        'أكّد موافقتك على حفظ النص والملاحظات لمدة 90 يوماً.',
       ),
     );
   if (needsGuardian && !guardian)
@@ -271,6 +272,8 @@ function Workspace(): React.JSX.Element {
         key={session.session_id}
         sessionId={session.session_id}
         ar={ar}
+        cameraEnabled={cameraEnabled}
+        setCameraEnabled={setCameraEnabled}
         onExit={leaveCall}
         onCompleted={leaveCall}
       />
@@ -347,7 +350,7 @@ function Workspace(): React.JSX.Element {
                   'استخدم تطبيق الهاتف للمقابلات المباشرة. يمكنك مراجعة المقابلات السابقة هنا.',
                 ) : tr(
                   'A live conversation with your AI interviewer. Your camera is optional.',
-                  'محادثة مباشرة مع المحاور الذكي. الكاميرا اختيارية.',
+                  'محادثة مباشرة مع المحاور. الكاميرا اختيارية.',
                 )}
               </AppText>
               {resumable ? (
@@ -439,7 +442,7 @@ function Workspace(): React.JSX.Element {
           <>
             <View style={[st.card, masariShadows.card]}>
               <AppText variant="subtitle" weight="700" style={{ textAlign: locale.textAlignStart }}>
-                {tr('1. Choose your role', '١. اختر الدور')}
+                {tr('1. Choose your role', '1. اختر الدور')}
               </AppText>
               <AppText variant="bodySmall" muted style={{ textAlign: locale.textAlignStart }}>
                 {tr(
@@ -543,7 +546,7 @@ function Workspace(): React.JSX.Element {
 
             <View style={[st.card, masariShadows.card]}>
               <AppText variant="subtitle" weight="700" style={{ textAlign: locale.textAlignStart }}>
-                {tr('2. Session preferences', '٢. إعدادات الجلسة')}
+                {tr('2. Session preferences', '2. إعدادات الجلسة')}
               </AppText>
               <View style={[st.row, { flexDirection: locale.rowDirection }]}>
                 <FilterChip
@@ -611,10 +614,10 @@ function Workspace(): React.JSX.Element {
               <AppText variant="subtitle" weight="700" style={{ textAlign: locale.textAlignStart }}>
                 {tr('Consent and privacy', 'الموافقة والخصوصية')}
               </AppText>
-              {renderInput(age, setAge, tr('Age (13–100)', 'العمر (١٣–١٠٠)'), 3)}
+              {renderInput(age, setAge, tr('Age (13–100)', 'العمر (13–100)'), 3)}
               <FilterChip
                 selected={consent}
-                label={tr('I consent to saving transcripts and feedback for 90 days', 'أوافق على حفظ النص والملاحظات لمدة ٩٠ يوماً')}
+                label={tr('I consent to saving transcripts and feedback for 90 days', 'أوافق على حفظ النص والملاحظات لمدة 90 يوماً')}
                 onPress={() => setConsent(!consent)}
               />
               {needsGuardian ? (
@@ -684,8 +687,8 @@ function Workspace(): React.JSX.Element {
             </AppText>
             <AppText variant="caption" muted style={{ textAlign: locale.textAlignStart }}>
               {tr(
-                `Approved CV items: ${ids.length}. Transcripts and feedback saved. No audio/video recording. Camera off.`,
-                `عناصر السيرة المختارة: ${ids.length}. نحفظ النص والملاحظات فقط. الكاميرا مغلقة.`,
+                `Approved CV items: ${ids.length}. Transcripts and feedback are saved; audio and video are not recorded. Allow camera access to see yourself during the call, or continue by voice only.`,
+                `عناصر السيرة المختارة: ${ids.length}. نحفظ النص والملاحظات ولا نسجّل الصوت أو الفيديو. يمكنك السماح بالكاميرا لرؤية صورتك أثناء المكالمة، أو المتابعة بالصوت فقط.`,
               )}
             </AppText>
             {!live ? (
@@ -696,7 +699,7 @@ function Workspace(): React.JSX.Element {
                 )}
               </AppText>
             ) : null}
-            {live && <InterviewPreflight ar={ar} />}
+            {live && <InterviewPreflight ar={ar} setCallCamera={setCameraEnabled} />}
             <PrimaryButton
               icon="call-outline"
               disabled={busy || !live}
@@ -727,7 +730,7 @@ function Workspace(): React.JSX.Element {
                   {live
                     ? tr(
                         'Speak naturally with your AI interviewer. Completed answers are saved automatically.',
-                        'تحدث مع المحاور الذكي. تُحفظ الإجابات المكتملة تلقائياً.',
+                        'تحدث مع المحاور. تُحفظ الإجابات المكتملة تلقائياً.',
                       )
                     : tr(
                         'Live interviews are currently unavailable.',

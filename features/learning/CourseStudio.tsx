@@ -176,7 +176,7 @@ function Studio({ owner, journey, initialTopic }: Props) {
             <AppText muted>{tr(`toolHelp.${kind}`)}</AppText>
             <AppText weight="600">{title}</AppText>
             <AppText muted>{sourceSummary}</AppText>
-            {kind !== 'comic' && topics.length > 1 && <><AppText weight="600">{ar ? 'الدروس المصدرية' : 'Source lessons'}</AppText>
+            {kind !== 'comic' && topics.length > 1 && <><AppText weight="600">{ar ? 'الدروس الأصلية' : 'Source lessons'}</AppText>
               <View style={{flexDirection:rowDirection,flexWrap:'wrap',gap:6}}>{topics.map(topic => {
                 const ids = draft.sourceLessons ?? topics.map(l => l.id);
                 return <FilterChip key={topic.id} label={topic.title} selected={ids.includes(topic.id)} onPress={() => update({sourceLessons:ids.includes(topic.id)?ids.filter(id=>id!==topic.id):[...ids,topic.id]})} />;
@@ -190,12 +190,12 @@ function Studio({ owner, journey, initialTopic }: Props) {
             </> : <>
               <ChoiceGroup title={ar ? 'لغة المادة' : 'Material language'} values={['en','ar'] as const} selected={language} label={tr} choose={language => update({ language })} />
               {kind === 'comic' ? <>
-                <AppText weight="600">{ar ? 'الدروس المصدرية' : 'Source lessons'}</AppText>
+                <AppText weight="600">{ar ? 'الدروس الأصلية' : 'Source lessons'}</AppText>
                 <View style={{ flexDirection: rowDirection, flexWrap: 'wrap', gap: 6 }}>{topics.map(topic => {
                   const ids = draft.comicSources ?? topics.map(l => l.id);
                   return <FilterChip key={topic.id} label={topic.title} selected={ids.includes(topic.id)} onPress={() => update({comicSources: ids.includes(topic.id) ? ids.filter(id => id !== topic.id) : [...ids, topic.id]})} />;
                 })}</View>
-                <ChoiceGroup title={ar ? 'أسلوب الرسم' : 'Art style'} values={['editorial','watercolor','kawaii'] as const} selected={draft.comicStyle ?? 'editorial'} choose={comicStyle => update({ comicStyle })} label={v => ({ editorial: ar ? 'تحريري' : 'Editorial', watercolor: ar ? 'ألوان مائية' : 'Watercolor', kawaii: ar ? 'كاواي' : 'Kawaii' })[v]} />
+                <ChoiceGroup title={ar ? 'أسلوب الرسم' : 'Art style'} values={['editorial','watercolor','kawaii'] as const} selected={draft.comicStyle ?? 'editorial'} choose={comicStyle => update({ comicStyle })} label={v => ({ editorial: ar ? 'تحريري' : 'Editorial', watercolor: ar ? 'ألوان مائية' : 'Watercolor', kawaii: ar ? 'رسوم لطيفة' : 'Kawaii' })[v]} />
                 <ChoiceGroup title={ar ? 'طول القصة' : 'Story length'} values={['short','medium','long'] as const} selected={draft.comicLength ?? 'medium'} choose={comicLength => update({ comicLength })} label={v => `${({short:2, medium:4, long:6})[v]} ${ar ? 'مشاهد' : 'panels'}`} />
                 <ChoiceGroup title={ar ? 'تخطيط الصفحة' : 'Page layout'} values={['9:16','16:9'] as const} selected={draft.aspectRatio} choose={aspectRatio => update({ aspectRatio })} label={v => v === '9:16' ? (ar ? 'عمودي' : 'Portrait') : (ar ? 'أفقي' : 'Landscape')} />
               </> : <><ChoiceGroup title={ar ? 'الصعوبة' : 'Difficulty'} values={difficulties} selected={difficulty} label={tr} choose={difficulty => update({ difficulty })} />
@@ -205,8 +205,8 @@ function Studio({ owner, journey, initialTopic }: Props) {
               {kind === 'notes' && <ChoiceGroup title={ar ? 'تنسيق التقرير' : 'Report format'} values={['study_guide','briefing','article'] as const} selected={draft.reportFormat ?? 'study_guide'} choose={reportFormat => update({reportFormat})} label={v => ({study_guide: ar?'دليل الدراسة':'Study guide',briefing:ar?'موجز':'Briefing',article:ar?'مقال':'Article'})[v]} />}
               {kind === 'notes' && <ChoiceGroup title={ar ? 'أمثلة واقعية' : 'Real-world examples'} values={['include','omit'] as const} selected={draft.includeExamples ? 'include' : 'omit'} label={includeLabel} choose={v => update({ includeExamples: v === 'include' })} />}
               {kind === 'video' && <View style={{flexDirection:rowDirection,flexWrap:'wrap',gap:6}}>
-                <SecondaryButton compact label={ar?'شرح مركز · ٥ دقائق':'Focused lesson · 5 min'} onPress={() => update({duration:5,aspectRatio:'9:16',style:'friendly_tutor'})} />
-                <SecondaryButton compact label={ar?'شرح موسّع · ١٥ دقيقة':'Wide overview · 15 min'} onPress={() => update({duration:15,aspectRatio:'16:9',style:'classroom_teacher'})} />
+                <SecondaryButton compact label={ar?'شرح مُركّز · 5 دقائق':'Focused lesson · 5 min'} onPress={() => update({duration:5,aspectRatio:'9:16',style:'friendly_tutor'})} />
+                <SecondaryButton compact label={ar?'شرح موسّع · 15 دقيقة':'Wide overview · 15 min'} onPress={() => update({duration:15,aspectRatio:'16:9',style:'classroom_teacher'})} />
               </View>}
               {kind === 'video' && <ChoiceGroup title={ar ? 'أبعاد الفيديو' : 'Video layout'} values={['16:9','9:16'] as const} selected={draft.aspectRatio} label={v => v === '16:9' ? (ar ? 'أفقي' : 'Landscape') : (ar ? 'عمودي' : 'Portrait')} choose={aspectRatio => update({ aspectRatio })} />}
               </>}
@@ -214,7 +214,7 @@ function Studio({ owner, journey, initialTopic }: Props) {
               <TextInput accessibilityLabel={focusLabel} value={draft.focus} multiline maxLength={240}
                 onChangeText={focus => update({ focus })} style={{ minHeight: 72, padding: 10, borderWidth: 1, borderRadius: 10,
                   borderColor: theme.colors.border, color: theme.colors.textPrimary, textAlign: ar ? 'right' : 'left', textAlignVertical: 'top' }} />
-              <AppText muted>{ar ? 'بتأكيد الإنشاء توافق على رسوم مزوّد الخدمة المحتملة.' : 'Confirming generation authorizes any provider charges.'}</AppText>
+              <AppText muted>{t('study.cost')}</AppText>
             </>}
             {!topics.length && <AppText>{ar ? 'يلزم وجود دروس محفوظة قبل إنشاء المواد.' : 'Generate lessons before creating study materials.'}</AppText>}
             {kind === 'coding' && coding === 'applied' && <AppText>{ar ? 'ستطبّق البرمجة على مثال من هذه الدورة.' : 'Practice coding through an example drawn from this course.'}</AppText>}

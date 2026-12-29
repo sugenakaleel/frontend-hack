@@ -7,6 +7,27 @@ import type {
   MasariStudentProfile,
 } from '../types/onboarding.ts';
 
+const voiceMessages = {
+  en: {
+    timeout: 'Voice connection timed out before Masari could respond. Tap Retry or complete your profile manually.',
+    connection: 'Masari voice connection encountered an error. Your saved progress is preserved.',
+    session: 'Unable to start a secure voice session with Masari.',
+    unavailable: 'Live voice audio module is unavailable in this build. You can complete your profile manually.',
+    device: 'Could not initialize the device microphone and speaker.',
+    permission: 'Allow microphone access to start a voice call, or complete your profile manually.',
+    interrupted: 'Live voice connection was interrupted. Your saved answers are preserved—tap Retry or continue manually.',
+  },
+  ar: {
+    timeout: 'انتهت المهلة قبل أن يصل رد مساري. أعد المحاولة أو أكمل ملفك يدويًا.',
+    connection: 'حدث خلل في الاتصال الصوتي. ما حفظته من تقدم لم يتأثر.',
+    session: 'تعذّر بدء المكالمة مع مساري.',
+    unavailable: 'المكالمة الصوتية غير متاحة في هذه النسخة. يمكنك إكمال ملفك يدويًا.',
+    device: 'تعذّر تشغيل الميكروفون والسماعة في جهازك.',
+    permission: 'يمكنك السماح باستخدام الميكروفون لبدء المكالمة أو إكمال ملفك يدويًا.',
+    interrupted: 'انقطع الاتصال الصوتي. إجاباتك محفوظة. يمكنك إعادة المحاولة أو المتابعة يدويًا.',
+  },
+};
+
 export function buildGeminiLiveWebSocketUrl(params: {
   readonly apiBaseUrl: string;
   readonly websocketPath: string;
@@ -216,6 +237,7 @@ export class GeminiLiveCallController {
     readonly preferredLanguage: AppLanguage;
     readonly isReconnect?: boolean;
   }): Promise<boolean> {
+    const messages = voiceMessages[params.preferredLanguage];
     const attemptId = ++this.callAttemptId;
     await this.cleanupTransport();
     if (attemptId !== this.callAttemptId) {
@@ -240,8 +262,7 @@ export class GeminiLiveCallController {
     if (!granted) {
       this.emit({
         status: 'permission_denied',
-        errorMessage:
-          'Microphone permission is required for a live voice call. You can grant permission or complete your profile manually.',
+        errorMessage: messages.permission,
       });
       return false;
     }
@@ -249,8 +270,7 @@ export class GeminiLiveCallController {
     if (!this.audioEngine.isAvailable()) {
       this.emit({
         status: 'error',
-        errorMessage:
-          'Live voice audio module is unavailable in this build. You can complete your profile manually.',
+        errorMessage: messages.unavailable,
       });
       return false;
     }
@@ -265,16 +285,13 @@ export class GeminiLiveCallController {
         mode: params.mode,
         preferredLanguage: params.preferredLanguage,
       });
-    } catch (error) {
+    } catch {
       if (attemptId !== this.callAttemptId) {
         return false;
       }
       this.emit({
         status: 'error',
-        errorMessage:
-          error instanceof Error
-            ? error.message
-            : 'Unable to start a secure voice session with Masari.',
+        errorMessage: messages.session,
       });
       return false;
     }
@@ -309,17 +326,14 @@ export class GeminiLiveCallController {
       : {};
 
     try {
-      await this.audioEngine.startDuplexSessionAsync();
-    } catch (error) {
+      if (!await this.audioEngine.startDuplexSessionAsync()) throw new Error('Audio unavailable');
+    } catch {
       if (attemptId !== this.callAttemptId) {
         return false;
       }
       this.emit({
         status: 'error',
-        errorMessage:
-          error instanceof Error
-            ? error.message
-            : 'Could not initialize the device microphone and speaker.',
+        errorMessage: messages.device,
       });
       return false;
     }
@@ -357,9 +371,9 @@ export class GeminiLiveCallController {
           speakerLevel: evt.isPlaying ? evt.rmsLevel : 0,
         });
       }),
-      this.audioEngine.onAudioError((evt) => {
+      this.audioEngine.onAudioError(() => {
         this.emit({
-          errorMessage: evt.message,
+          errorMessage: messages.device,
         });
       }),
     );
@@ -393,8 +407,7 @@ export class GeminiLiveCallController {
                 isAgentSpeaking: false,
                 micLevel: 0,
                 speakerLevel: 0,
-                errorMessage:
-                  'Voice connection timed out before Masari could respond. Tap Retry or complete your profile manually.',
+                errorMessage: messages.timeout,
               });
             }
             finish(false);
@@ -549,10 +562,7 @@ export class GeminiLiveCallController {
         if (type === 'error') {
           this.emit({
             status: 'error',
-            errorMessage: String(
-              msg.message ??
-                'Masari voice connection encountered an error. Your saved progress is preserved.',
-            ),
+            errorMessage: messages.connection,
           });
           finish(false);
         }
@@ -567,8 +577,7 @@ export class GeminiLiveCallController {
                 isAgentSpeaking: false,
                 micLevel: 0,
                 speakerLevel: 0,
-                errorMessage:
-                  'Live voice connection was interrupted. Your saved answers are preserved—tap Retry or continue manually.',
+                errorMessage: messages.interrupted,
               });
             }
             finish(false);
@@ -589,8 +598,7 @@ export class GeminiLiveCallController {
                 isAgentSpeaking: false,
                 micLevel: 0,
                 speakerLevel: 0,
-                errorMessage:
-                  'Live voice session closed unexpectedly. Your saved answers are preserved—tap Retry or continue manually.',
+                errorMessage: messages.interrupted,
               });
             }
             finish(false);

@@ -31,7 +31,7 @@ export function validGraduationYear(raw: string): boolean {
 export function resumeConsentAge(input: string, consent: boolean, guardian: boolean): number | null {
   const digits = input.trim().replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x6f0));
   const years = Number(digits);
-  return /^\d{2,3}$/.test(digits) && years >= 13 && years <= 120 && consent && (years >= 18 || guardian) ? years : null;
+  return /^\d{2,3}$/.test(digits) && years >= 13 && years <= 100 && consent && (years >= 18 || guardian) ? years : null;
 }
 
 export function validateResumeFile(file: { name: string; size?: number | null; mimeType?: string | null }): boolean {

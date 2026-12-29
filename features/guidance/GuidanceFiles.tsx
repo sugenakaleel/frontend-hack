@@ -22,7 +22,7 @@ export default function GuidanceFiles({threadId, language}: {threadId: string; l
   useEffect(() => {
     const ctrl = new AbortController();
     void apiClient.request<{files: RefFile[]}>(path,{signal: ctrl.signal}).then(r => { if (!ctrl.signal.aborted) setFiles(r.files); })
-      .catch(() => { if (!ctrl.signal.aborted) setError(ar ? 'تعذر تحميل المرفقات' : 'Could not load attachments'); });
+      .catch(() => { if (!ctrl.signal.aborted) setError(ar ? 'تعذّر تحميل المرفقات' : 'Could not load attachments'); });
     return () => ctrl.abort();
   }, [ar,path]);
   async function act(fn: () => Promise<void>) {
@@ -52,7 +52,7 @@ export default function GuidanceFiles({threadId, language}: {threadId: string; l
       <SecondaryButton compact icon="camera-outline" label={ar?'التقاط صورة':'Take photo'} disabled={busy || files.length>=4} onPress={Platform.OS === 'web' ? () => setCameraOpen(true) : photo}/>
       {cameraOpen && <Modal visible onRequestClose={() => setCameraOpen(false)}><MasariCustomCamera onClose={() => setCameraOpen(false)} onCapture={asset => { setCameraOpen(false); setSelected({ uri: asset.uri, name: 'reference.jpg', mime: asset.mimeType }); }} /></Modal>}
     </View>
-    {selected && <><AppText variant="caption">{selected.name} · {ar?'مشاركة هذا المرجع مع مستشارك في هذه المحادثة؟':'Share this reference with your advisor in this chat?'} (5 MiB)</AppText>
+    {selected && <><AppText variant="caption">{selected.name} · {ar?'مشاركة هذا المرجع مع مساري في هذه المحادثة؟ (5 ميغابايت)':'Share this reference with Masari in this chat? (5 MB)'}</AppText>
       <SecondaryButton compact disabled={busy} label={ar?'مشاركة':'Share reference'} onPress={upload}/>
       <SecondaryButton compact disabled={busy} label={ar?'إلغاء':'Cancel'} onPress={()=>setSelected(null)}/></>}
     {files.map(f => <SecondaryButton key={f.id} compact disabled={busy} icon="document-attach-outline" label={f.label} onPress={()=>Alert.alert(f.label,ar?'إزالة المرجع من هذه المحادثة؟':'Remove this reference from this chat?',[

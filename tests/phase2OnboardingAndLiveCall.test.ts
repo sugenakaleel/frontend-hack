@@ -639,8 +639,14 @@ describe('Masari Phase 2 Onboarding Routing, Gemini Live Voice Client & Resilien
     assert.equal(callController.getSnapshot().status, 'permission_denied');
     assert.equal(Boolean(harness.activeSocket), false);
 
-    // 2. Grant permission -> live call connects, exchanges audio, saves partial profile, handles barge-in, and ends cleanly
     micAllowed = true;
+    fakeAudioEngine.startDuplexSessionAsync = async () => false;
+    assert.equal(await callController.startCall({ mode: 'onboarding', preferredLanguage: 'ar' }), false);
+    assert.equal(callController.getSnapshot().errorMessage, 'تعذّر تشغيل الميكروفون والسماعة في جهازك.');
+    assert.equal(Boolean(harness.activeSocket), false);
+    fakeAudioEngine.startDuplexSessionAsync = async () => true;
+
+    // 2. Grant permission -> live call connects, exchanges audio, saves partial profile, handles barge-in, and ends cleanly
     const connectedOk = await callController.startCall({
       mode: 'onboarding',
       preferredLanguage: 'en',

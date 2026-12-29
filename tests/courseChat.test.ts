@@ -24,7 +24,8 @@ test('a follow-up keeps loaded history and cursors intact and is not duplicated'
 });
 
 test('shows distinct recovery advice for auth, missing route and provider failures', () => {
-  assert.match(chatError(404, false), /library/);
+  assert.equal(chatError(404, false), 'Something went wrong. Please try again in a moment.');
+  assert.equal(chatError(404, true), 'تعذّر إكمال الطلب الآن. يُرجى المحاولة بعد قليل.');
   assert.match(chatError(401, false), /Sign in/);
   assert.match(chatError(502, false), /without AI/);
   assert.match(chatError(504, true), /دون ذكاء اصطناعي/);

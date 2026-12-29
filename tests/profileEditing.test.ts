@@ -52,6 +52,10 @@ describe('profile editing persistence', () => {
     assert.equal(resumeConsentAge('۱۸', true, false), 18);
     assert.equal(resumeConsentAge('18', false, true), null);
     assert.equal(resumeConsentAge('', true, true), null);
+    assert.equal(resumeConsentAge('12', true, true), null);
+    assert.equal(resumeConsentAge('13', true, true), 13);
+    assert.equal(resumeConsentAge('١٠٠', true, false), 100);
+    assert.equal(resumeConsentAge('101', true, true), null);
   });
   it('preserves existing profile links without attaching unrelated library documents on upload or retry', () => {
     const selected = { document_id: 'resume', original_filename: 'resume.pdf', size_bytes: 100, created_at: '', media_type: 'application/pdf' };
@@ -88,6 +92,17 @@ function loadModule<T>(relativePath: string, dependencies: Record<string, unknow
   );
   return module.exports as T;
 }
+
+it('only marks opportunity snapshots verified when the API supplies evidence', () => {
+  const { normalizeOpportunitySnapshot } = loadModule<typeof import('../services/homepageApi.ts')>(
+    '../services/homepageApi.ts', { '@/services/apiClient': {} },
+  );
+  const item = { id: 'listing', title: 'Listing', official_url: 'https://example.org/listing' };
+  assert.equal(normalizeOpportunitySnapshot(item).verified, false);
+  assert.equal(normalizeOpportunitySnapshot({ ...item, source_verified: true }).verified, true);
+  assert.equal(normalizeOpportunitySnapshot({ ...item, verification_status: 'verified' }).verified, true);
+  assert.equal(normalizeOpportunitySnapshot({ ...item, verification_status: 'pending', verified: true }).verified, false);
+});
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -274,6 +289,24 @@ describe('personalized workspace integration', () => {
 });
 
 describe('resume upload service integration', () => {
+  it('reports missing configuration without exposing request or file details', async () => {
+    const warnings: string[] = [];
+    const { apiClient } = loadModule<{ apiClient: typeof import('../services/apiClient.ts').apiClient }>('../services/apiClient.ts', {
+      'react-native': {}, 'expo-file-system/legacy': {}, '@/services/secureTokenStorage': {},
+      '@/config/env': { publicConfig: { apiBaseUrl: '', apiTimeoutMs: 1000 }, isApiBaseUrlConfigured: () => false },
+      '@/utils/logger': { appLogger: { warn: (message: string) => warnings.push(message) } },
+    });
+    apiClient.setLanguageProvider(() => 'ar');
+    await assert.rejects(apiClient.request('/private/student'), { code: 'api_not_configured', message: 'تعذّر إكمال الطلب الآن. يُرجى المحاولة بعد قليل.' });
+    await assert.rejects(apiClient.uploadMultipart('/private/student', {
+      appLanguage: 'en', fileUri: 'file:///private/student.pdf', fieldName: 'file', mimeType: 'application/pdf',
+    }), { code: 'api_not_configured', message: 'Something went wrong. Please try again in a moment.' });
+    assert.equal(warnings.length, 2);
+    for (const message of warnings) {
+      assert.match(message, /api_not_configured/);
+      assert.doesNotMatch(message, /private|student|\.pdf/);
+    }
+  });
   it('constructs browser multipart bodies and rejects empty or oversized blobs before uploading', async () => {
     const { apiClient } = loadModule<{ apiClient: typeof import('../services/apiClient.ts').apiClient }>('../services/apiClient.ts', {
       'react-native': { Platform: { OS: 'web' } }, 'expo-file-system/legacy': {},

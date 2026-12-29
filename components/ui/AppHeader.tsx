@@ -78,6 +78,7 @@ export function AppHeader({
           {subtitle ? (
             <AppText
               variant="caption"
+              numberOfLines={1}
               weight="600"
               style={[styles.subtitle, { textAlign: locale.textAlignStart }]}>
               {subtitle}
@@ -142,9 +143,9 @@ export function AppHeader({
 
 const styles = StyleSheet.create({
   header: {
-    minHeight: masariLayout.headerHeight,
+    minHeight: 48,
     paddingHorizontal: masariLayout.screenPaddingX,
-    paddingVertical: 10,
+    paddingVertical: 2,
     backgroundColor: masariColors.surface,
     borderBottomWidth: 1,
     borderBottomColor: masariColors.border,

@@ -92,7 +92,7 @@ export default function SkillRetentionScreen(): React.JSX.Element {
           <View style={styles.noticeBox}>
             <Ionicons name="information-circle-outline" size={16} color={masariColors.warning} />
             <AppText variant="caption" muted style={[styles.flexOne, { textAlign: locale.textAlignStart }]}>
-              {locale.isRTL ? 'اختر درساً مكتملاً للمراجعة بعد يوم. بعد كل مراجعة تزيد الفواصل إلى ٣ ثم ٧ ثم ١٤ ثم ٣٠ ثم ٦٠ يوماً. يمكنك تفعيل التنبيهات في الإعدادات.' : 'Schedule a completed lesson for tomorrow. Mark it reviewed when due to revisit it after 3, 7, 14, 30, then 60 days. Turn on optional alerts in Settings.'}
+              {locale.isRTL ? 'اختر درساً مكتملاً للمراجعة بعد يوم. بعد كل مراجعة تزيد الفواصل إلى 3 ثم 7 ثم 14 ثم 30 ثم 60 يوماً. يمكنك تفعيل التنبيهات في الإعدادات.' : 'Schedule a completed lesson for tomorrow. Mark it reviewed when due to revisit it after 3, 7, 14, 30, then 60 days. Turn on optional alerts in Settings.'}
             </AppText>
           </View>
         </View>
