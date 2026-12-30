@@ -1,10 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { randomUUID } from 'expo-crypto';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+
 import {
   AppHeader,
   AppText,
@@ -12,43 +12,64 @@ import {
   PrimaryButton,
   ScreenContainer,
   SecondaryButton,
+  StatusBadge,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { useAppLocale } from '@/hooks/useAppLocale';
-import { masariColors } from '@/styles/tokens';
 import {
   activityRepository,
-  earnedBadges,
   questions,
   quizScore,
   scenarios,
   type Action,
+  type ActivityRewardKind,
 } from './careerActivities';
+import { RewardsGameZoneView } from './RewardsGameZoneView';
+import { VirtualWorkplaceView } from './VirtualWorkplaceView';
 
 const repo = activityRepository(AsyncStorage);
 type Mode = 'workplaceLab' | 'careerPlay' | 'rewards' | 'virtualWorkspace';
+
+export async function awardEligibleActivityEnergy(
+  owner: string,
+  qc: QueryClient,
+  params: {
+    activityId: string;
+    kind: Exclude<ActivityRewardKind, 'game_win' | 'game_entry' | 'office_purchase'>;
+    titleEn: string;
+    titleAr: string;
+    energyAmount?: number;
+  },
+): Promise<void> {
+  if (!owner || !params.activityId) return;
+  const next = await repo.save(owner, {
+    type: 'awardEnergy',
+    ...params,
+  });
+  qc.setQueryData(['career-activities-v1', owner], next);
+}
+
 export function CareerActivityScreen({ mode }: { mode: Mode }) {
   const { session } = useAuth();
   return session?.uid ? (
     <Activity key={`${session.uid}:${mode}`} owner={session.uid} mode={mode} />
   ) : null;
 }
+
 function Activity({ mode, owner }: { mode: Mode; owner: string }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { isRTL, textAlignStart } = useAppLocale();
+  const { isRTL } = useAppLocale();
   const l = isRTL ? 1 : 0;
   const c = (en: string, ar: string) => (isRTL ? ar : en);
-  const [draft, setDraft] = useState('');
   const [labIndex, setLabIndex] = useState(0);
   const qc = useQueryClient();
   const key = ['career-activities-v1', owner];
   const query = useQuery({ queryKey: key, queryFn: () => repo.load(owner) });
   const change = useMutation({
     mutationFn: (a: Action) => repo.save(owner, a),
-    onSuccess: (state, action) => {
-      qc.setQueryData(key, state);
-      if (action.type === 'add') setDraft('');
+    onSuccess: (nextState) => {
+      qc.setQueryData(key, nextState);
     },
   });
   const state = query.data;
@@ -56,23 +77,7 @@ function Activity({ mode, owner }: { mode: Mode; owner: string }) {
   const n = state?.quiz.length ?? 0;
   const question = questions[n];
   const locked = change.isPending;
-  const badges = [
-    [
-      c('Workplace explorer', 'مستكشف بيئة العمل'),
-      c('Practise all workplace scenarios.', 'تدرّب على جميع مواقف العمل.'),
-    ],
-    [
-      c('Career player', 'مشارك في التحديات'),
-      c('Finish one career quiz.', 'أكمل اختباراً مهنياً.'),
-    ],
-    [
-      c('Perfect round', 'جولة كاملة'),
-      c(
-        'Answer every question correctly in one round.',
-        'أجب عن جميع الأسئلة بشكل صحيح في جولة واحدة.',
-      ),
-    ],
-  ] as const;
+
   return (
     <ScreenContainer scrollable>
       <AppHeader
@@ -101,8 +106,17 @@ function Activity({ mode, owner }: { mode: Mode; owner: string }) {
             )}
           </AppText>
         )}
+
         {state && mode === 'workplaceLab' && (
           <>
+            <StatusBadge
+              label={c(
+                `Play Energy: ${state.playEnergy} ⚡ (+1⚡ per new scenario)`,
+                `طاقة اللعب: ${state.playEnergy} ⚡ (+1⚡ لكل موقف جديد)`,
+              )}
+              tone="primary"
+              icon="flash-outline"
+            />
             <AppText muted>
               {c(
                 'Choose how you would respond, then compare your decision with the feedback.',
@@ -148,14 +162,23 @@ function Activity({ mode, owner }: { mode: Mode; owner: string }) {
               />
             ) : (
               <PrimaryButton
-                label={c('View rewards', 'عرض المكافآت')}
+                label={c('Open Game Zone & Rewards', 'افتح ساحة الألعاب والمكافآت')}
                 onPress={() => router.push('/(app)/rewards')}
               />
             )}
           </>
         )}
+
         {state && mode === 'careerPlay' && (
           <>
+            <StatusBadge
+              label={c(
+                `Play Energy: ${state.playEnergy} ⚡ (+2⚡ on round completion)`,
+                `طاقة اللعب: ${state.playEnergy} ⚡ (+2⚡ عند إكمال الجولة)`,
+              )}
+              tone="primary"
+              icon="flash-outline"
+            />
             <AppText muted>
               {c(
                 'Test your career skills. Each round has three questions.',
@@ -199,110 +222,28 @@ function Activity({ mode, owner }: { mode: Mode; owner: string }) {
                   onPress={() => change.mutate({ type: 'replay' })}
                 />
                 <SecondaryButton
-                  label={c('View rewards', 'عرض المكافآت')}
+                  label={c('Open Game Zone & Rewards', 'افتح ساحة الألعاب والمكافآت')}
                   onPress={() => router.push('/(app)/rewards')}
                 />
               </>
             )}
           </>
         )}
+
         {state && mode === 'rewards' && (
-          <>
-            <AppText muted>
-              {c(
-                'Practice badges reflect your activity on this device.',
-                'تعكس الشارات نشاطك التدريبي على هذا الجهاز.',
-              )}
-            </AppText>
-            {badges.map(([name, desc], i) => (
-              <View
-                key={name}
-                style={{
-                  gap: 4,
-                  padding: 14,
-                  backgroundColor: masariColors.surfaceSubtle,
-                  borderRadius: 12,
-                }}
-              >
-                <AppText variant="subtitle">{name}</AppText>
-                <AppText>{desc}</AppText>
-                <AppText weight="700">
-                  {earnedBadges(state)[i]
-                    ? c('Earned', 'مكتسبة')
-                    : c('Not earned yet', 'لم تُكتسب بعد')}
-                </AppText>
-              </View>
-            ))}
-            <SecondaryButton
-              label={t('mustaqbali.nav.workplaceLab')}
-              onPress={() => router.push('/(app)/workplace-lab')}
-            />
-            <SecondaryButton
-              label={t('mustaqbali.nav.careerPlay')}
-              onPress={() => router.push('/(app)/career-play')}
-            />
-          </>
+          <RewardsGameZoneView
+            state={state}
+            locked={locked}
+            onDispatch={(action) => change.mutate(action)}
+          />
         )}
+
         {state && mode === 'virtualWorkspace' && (
-          <>
-            <AppText muted>
-              {c(
-                'Keep a private checklist of your next career tasks on this device.',
-                'احتفظ بقائمة شخصية لمهامك المهنية التالية على هذا الجهاز.',
-              )}
-            </AppText>
-            <AppText weight="700">{c('New task', 'مهمة جديدة')}</AppText>
-            <TextInput
-              value={draft}
-              onChangeText={setDraft}
-              editable={!locked}
-              maxLength={240}
-              accessibilityLabel={c('New task', 'مهمة جديدة')}
-              placeholder={c(
-                'Example: Review my CV',
-                'مثال: مراجعة سيرتي الذاتية',
-              )}
-              style={{
-                padding: 12,
-                color: masariColors.textPrimary,
-                textAlign: textAlignStart,
-                borderWidth: 1,
-                borderColor: masariColors.borderStrong,
-                borderRadius: 12,
-              }}
-            />
-            <PrimaryButton
-              disabled={locked || !draft.trim()}
-              label={c('Add task', 'إضافة مهمة')}
-              onPress={() =>
-                change.mutate({ type: 'add', id: randomUUID(), title: draft })
-              }
-            />
-            <AppText>
-              {c('Completed', 'مكتملة')}:{' '}
-              {state.tasks.filter((task) => task.done).length}/
-              {state.tasks.length}
-            </AppText>
-            {state.tasks.map((task) => (
-              <View key={task.id} style={{ gap: 6 }}>
-                <SecondaryButton
-                  label={task.title}
-                  icon={task.done ? 'checkbox-outline' : 'square-outline'}
-                  accessibilityLabel={`${task.title}, ${task.done ? c('completed', 'مكتملة') : c('not completed', 'غير مكتملة')}`}
-                  disabled={locked}
-                  onPress={() => change.mutate({ type: 'toggle', id: task.id })}
-                />
-                <SecondaryButton
-                  compact
-                  destructive
-                  label={c('Remove', 'إزالة')}
-                  accessibilityLabel={`${c('Remove', 'إزالة')} ${task.title}`}
-                  disabled={locked}
-                  onPress={() => change.mutate({ type: 'delete', id: task.id })}
-                />
-              </View>
-            ))}
-          </>
+          <VirtualWorkplaceView
+            state={state}
+            locked={locked}
+            onDispatch={(action) => change.mutate(action)}
+          />
         )}
       </View>
     </ScreenContainer>

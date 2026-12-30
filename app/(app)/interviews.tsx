@@ -2,6 +2,7 @@ import { MasariLiveAudio } from '@/modules/masari-live-audio';
 import { workspaceAlert as Alert } from '@/lib/workspaceAlert';
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -20,6 +21,7 @@ import {
   StatusBadge,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth/context/AuthContext';
+import { awardEligibleActivityEnergy } from '@/features/home/CareerActivityScreen';
 import InterviewCall from '@/features/interview/InterviewCall';
 import InterviewPreflight from '@/features/interview/InterviewPreflight';
 import { useAppLocale } from '@/hooks/useAppLocale';
@@ -67,6 +69,8 @@ export default function InterviewRoute(): React.JSX.Element | null {
 }
 
 function Workspace(): React.JSX.Element {
+  const { session: authSession } = useAuth();
+  const qc = useQueryClient();
   const locale = useAppLocale();
   const ar = locale.isRTL;
   const router = useRouter();
@@ -260,6 +264,17 @@ function Workspace(): React.JSX.Element {
   const done = session?.status === 'completed';
   const path = base + '/' + session?.session_id;
   const report = session?.latest_evaluation;
+
+  useEffect(() => {
+    if (authSession?.uid && session?.session_id && done) {
+      void awardEligibleActivityEnergy(authSession.uid, qc, {
+        activityId: `interview:${session.session_id}`,
+        kind: 'mock_interview',
+        titleEn: `Mock interview: ${session.target_job_role}`,
+        titleAr: `مقابلة تجريبية: ${session.target_job_role}`,
+      });
+    }
+  }, [authSession?.uid, done, qc, session?.session_id, session?.target_job_role]);
 
   const leaveCall = () => {
     setInCall(false);
