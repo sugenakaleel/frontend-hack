@@ -69,6 +69,7 @@ function RootNavigationShell(): React.JSX.Element | null {
       <Stack.Screen name="(auth)" />
       <Stack.Screen name="(onboarding)" />
       <Stack.Screen name="(app)" />
+      <Stack.Screen name="(admin)" />
       <Stack.Screen name="+not-found" />
     </Stack>
   );
