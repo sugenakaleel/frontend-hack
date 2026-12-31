@@ -3,14 +3,10 @@ import React, { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppHeader, AppText, TouchTarget } from '@/components/ui';
-import { ADMIN_PREVIEW_DATA } from '@/features/admin/adminPreviewData';
+import { AppHeader, AppText, SecondaryButton, TouchTarget } from '@/components/ui';
+import { useAuth } from '@/features';
+import { LiveDashboard } from '@/features/admin/LiveDashboard';
 import type { AdminDashboardSection } from '@/features/admin/adminTypes';
-import { AdminAiAgentsSection } from '@/features/admin/components/AdminAiAgentsSection';
-import { AdminAnalyticsSection } from '@/features/admin/components/AdminAnalyticsSection';
-import { AdminCoursesSection } from '@/features/admin/components/AdminCoursesSection';
-import { AdminOverviewSection } from '@/features/admin/components/AdminOverviewSection';
-import { AdminUsersSection } from '@/features/admin/components/AdminUsersSection';
 import { masariColors, masariLayout, masariRadii } from '@/styles/tokens';
 
 const ADMIN_TABS: readonly {
@@ -26,6 +22,7 @@ const ADMIN_TABS: readonly {
 ];
 
 export default function OwnerAdminDashboardScreen(): React.JSX.Element {
+  const { session, signOut } = useAuth();
   const [activeSection, setActiveSection] = useState<AdminDashboardSection>('overview');
 
   return (
@@ -34,7 +31,8 @@ export default function OwnerAdminDashboardScreen(): React.JSX.Element {
       style={styles.safeArea}>
       <AppHeader
         title="Masari Admin"
-        subtitle="Owner Console · Preview"
+        subtitle="Owner Console"
+        rightAction={<SecondaryButton compact label="Sign out" onPress={() => { void signOut(); }} />}
         showBrandMark
       />
 
@@ -79,25 +77,7 @@ export default function OwnerAdminDashboardScreen(): React.JSX.Element {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scrollContent}>
-        {activeSection === 'overview' ? (
-          <AdminOverviewSection data={ADMIN_PREVIEW_DATA.overview} />
-        ) : null}
-
-        {activeSection === 'users' ? (
-          <AdminUsersSection users={ADMIN_PREVIEW_DATA.users} />
-        ) : null}
-
-        {activeSection === 'courses' ? (
-          <AdminCoursesSection courses={ADMIN_PREVIEW_DATA.courses} />
-        ) : null}
-
-        {activeSection === 'analytics' ? (
-          <AdminAnalyticsSection data={ADMIN_PREVIEW_DATA.analytics} />
-        ) : null}
-
-        {activeSection === 'ai_agents' ? (
-          <AdminAiAgentsSection data={ADMIN_PREVIEW_DATA.aiMonitoring} />
-        ) : null}
+        {session?.isAdmin && <LiveDashboard key={`${session.uid}:${activeSection}`} section={activeSection} />}
       </ScrollView>
     </SafeAreaView>
   );

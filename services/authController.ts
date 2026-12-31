@@ -435,6 +435,7 @@ export class MasariAuthController {
       return {
         uid: backendSession.user_id,
         providerId: backendSession.sign_in_provider,
+        isAdmin: backendSession.is_admin === true,
         emailVerified: backendSession.email_verified,
         isNewUser: backendSession.is_new_user,
         hasStudentProfile: backendSession.has_student_profile || onboardingCompleted,

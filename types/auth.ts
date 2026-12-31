@@ -48,6 +48,7 @@ export interface AuthActionError {
 }
 
 export interface AuthenticatedSessionSummary {
+  readonly isAdmin?: boolean;
   readonly uid: string;
   readonly providerId: string;
   readonly emailVerified: boolean;
@@ -74,6 +75,7 @@ export interface BackendLocaleEnvelope {
  * Exact response schema of FastAPI POST /api/v1/auth/google/session (main.py).
  */
 export interface BackendGoogleSessionResponse {
+  readonly is_admin?: boolean;
   readonly user_id: string;
   readonly is_new_user: boolean;
   readonly auth_mode: 'firebase' | 'dev_token';

@@ -26,6 +26,7 @@ const BackendContentLocaleEnvelopeSchema = z.object({
 export const BackendGoogleSessionResponseSchema = z.object({
   user_id: z.string().trim().min(1),
   is_new_user: z.boolean(),
+  is_admin: z.boolean().optional(),
   auth_mode: z.enum(['firebase', 'dev_token']),
   sign_in_provider: z.string().trim().min(1),
   email_verified: z.boolean(),

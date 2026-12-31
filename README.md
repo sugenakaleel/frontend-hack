@@ -4,6 +4,10 @@ Native Android and iOS mobile application for **Masari** (Career Compass UAE), b
 
 > **Current scope:** Native authentication, onboarding, dashboard/opportunity discovery, learning routes and profile management are implemented. The larger personalized Explore intelligence and continuously deployed monitoring specification remains a separate, unfinished phase.
 
+### Android owner console
+
+On Android, an authenticated Google account with the server-granted admin role opens the read-only owner console instead of student onboarding or home. The backend verifies access on each dashboard request. Overview, Users, Courses, Analytics, and AI Agents use stored account, onboarding, study journey, and AI Coach exchange records; the list views are paginated. Tap a user for account setup, sign-in, course progress, and AI Coach usage totals. AI Agents reports saved coaching exchanges, current plan-generation failures, and interview activity. Private messages, files, recordings, and provider-health estimates are not shown. Sign out from the console to switch accounts.
+
 ### First visit and personalised workspace
 
 The first visit to the signed-in workspace on a device offers a four-step English or Arabic guide. Skip or finish it to dismiss it for that account; replay it from Settings. The guide is optional. Education level and career interests are still mandatory in voice and manual onboarding. Masari does not use age as a substitute for a qualification.

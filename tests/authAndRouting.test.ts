@@ -333,7 +333,7 @@ describe('Masari Auth Initialization, Routing Guards, Google Login & Sign-Out Te
     const backendAdapter: BackendSessionSyncAdapter = {
       isConfigured: () => true,
       bootstrapGoogleSession: async () =>
-        createMockBackendSession({ user_id: 'firebase-uid-new', is_new_user: true }),
+        createMockBackendSession({ user_id: 'firebase-uid-new', is_new_user: true, is_admin: true }),
       revokeSession: async (token) => {
         assert.equal(token, 'fresh-google-firebase-jwt');
         backendRevokeCalls += 1;
@@ -363,6 +363,7 @@ describe('Masari Auth Initialization, Routing Guards, Google Login & Sign-Out Te
     const firstTapResult = await firstTap;
     assert.equal(firstTapResult, true);
     assert.equal(firebaseSignInCalls, 1);
+    assert.equal(controller.getSnapshot().session?.isAdmin, true);
     assert.equal(controller.getSnapshot().status, 'authenticated');
     assert.equal(
       resolveRouteRedirect({

@@ -6,6 +6,7 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import React, { useEffect, useRef } from 'react';
+import { Platform } from 'react-native';
 
 import { AppProviders } from '@/components/common';
 import {
@@ -19,7 +20,8 @@ import { usePreferencesStore } from '@/store/usePreferencesStore';
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 function RootNavigationShell(): React.JSX.Element | null {
-  const { status, retryInitialization, resetToSignIn } = useAuth();
+  const { status, session, retryInitialization, resetToSignIn } = useAuth();
+  const adminMode = Platform.OS === 'android' && status === 'authenticated' && session?.isAdmin === true;
   const hydrated = usePreferencesStore((state) => state.hydrated);
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
@@ -65,12 +67,17 @@ function RootNavigationShell(): React.JSX.Element | null {
         headerShown: false,
         animation: 'fade',
       }}>
-      <Stack.Screen name="index" />
-      <Stack.Screen name="(auth)" />
-      <Stack.Screen name="(onboarding)" />
-      <Stack.Screen name="(app)" />
-      <Stack.Screen name="(admin)" />
-      <Stack.Screen name="+not-found" />
+      <Stack.Protected guard={adminMode}>
+        <Stack.Screen name="(admin)" />
+      </Stack.Protected>
+      <Stack.Protected guard={!adminMode}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="(auth)" />
+        <Stack.Screen name="(onboarding)" />
+        <Stack.Screen name="(app)" />
+        <Stack.Screen name="sample-lesson" />
+        <Stack.Screen name="+not-found" />
+      </Stack.Protected>
     </Stack>
   );
 }
