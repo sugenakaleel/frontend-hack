@@ -43,6 +43,7 @@ export const MUSTAQBALI_NAV_GROUPS: readonly DrawerNavGroup[] = [
       { key: 'dashboard', labelKey: 'mustaqbali.nav.dashboard', icon: 'grid-outline', tab: 'home' },
       { key: 'aiCoach', labelKey: 'mustaqbali.nav.aiCoach', icon: 'sparkles-outline', route: '/(app)/guidance' },
       { key: 'roadmap', labelKey: 'mustaqbali.nav.roadmap', icon: 'map-outline', route: '/(app)/roadmap' },
+      { key: 'activityPanel', labelKey: 'mustaqbali.nav.activityPanel', icon: 'pulse-outline', route: '/(app)/activity-panel' },
     ],
   },
   {
@@ -67,9 +68,6 @@ export const MUSTAQBALI_NAV_GROUPS: readonly DrawerNavGroup[] = [
   {
     groupKey: 'mustaqbali.groups.engagement',
     items: [
-      { key: 'careerPlay', labelKey: 'mustaqbali.nav.careerPlay', icon: 'game-controller-outline', route: '/(app)/career-play' },
-      { key: 'rewards', labelKey: 'mustaqbali.nav.rewards', icon: 'trophy-outline', route: '/(app)/rewards' },
-      { key: 'virtualWorkspace', labelKey: 'mustaqbali.nav.virtualWorkspace', icon: 'desktop-outline', route: '/(app)/virtual-workspace' },
       { key: 'skillsPassport', labelKey: 'mustaqbali.nav.skillsPassport', icon: 'id-card-outline', route: '/(app)/skills-passport' },
       { key: 'progress', labelKey: 'mustaqbali.nav.progress', icon: 'bar-chart-outline', route: '/(app)/progress' },
     ],

@@ -87,7 +87,7 @@ export default function MyRoadmapScreen(): React.JSX.Element {
             <SecondaryButton
               compact
               icon="create-outline"
-              label={t('profileView.editProfile')}
+              label={t('profileView.editProfileButton')}
               onPress={() => router.replace({ pathname: '/(app)', params: { tab: 'profile' } })}
             />
           ) : null}

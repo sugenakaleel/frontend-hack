@@ -16,9 +16,11 @@ import {
 } from '@/components/ui';
 import { useAppLocale } from '@/hooks/useAppLocale';
 import { homepageApi } from '@/services/homepageApi';
-import { NafisProgrammes } from '@/features/home/OpportunityTools';
+import { NafisProgrammes, UniversityScholarships } from '@/features/home/OpportunityTools';
 import { useStudentWorkspaceStore } from '@/store/useStudentWorkspaceStore';
 import { masariColors, masariRadii, masariShadows, resolveSansFontFamily } from '@/styles/tokens';
+
+const SHOW_JOB_FIT_TOOL = false;
 
 export default function NafisNavigatorScreen(): React.JSX.Element {
   const { t } = useTranslation('common');
@@ -60,7 +62,17 @@ export default function NafisNavigatorScreen(): React.JSX.Element {
       />
 
       <View style={styles.body}>
-        <NafisProgrammes />
+        <View style={[styles.card, masariShadows.card]}>
+          <NafisProgrammes />
+        </View>
+        <View style={[styles.card, masariShadows.card]}>
+          <UniversityScholarships
+            onBrowseExplore={() => {
+              openExploreDestination({ savedOnly: false });
+              router.replace('/(app)');
+            }}
+          />
+        </View>
         <View style={[styles.heroCard, masariShadows.elevated]}>
           <View style={[styles.rowBetween, { flexDirection: locale.rowDirection }]}>
             <StatusBadge tone="primary" icon="shield-checkmark-outline" label={t('mustaqbali.nafis.title')} />
@@ -85,63 +97,67 @@ export default function NafisNavigatorScreen(): React.JSX.Element {
           </TouchTarget>
         </View>
 
-        <View style={[styles.card, masariShadows.card]}>
-          <AppText variant="subtitle" weight="700" style={{ textAlign: locale.textAlignStart }}>
-            {t('mustaqbali.nafis.jdTitle')}
-          </AppText>
-          <TextInput
-            value={jdText}
-            onChangeText={setJdText}
-            multiline
-            maxLength={4000}
-            placeholder={t('mustaqbali.nafis.jdPlaceholder')}
-            placeholderTextColor={masariColors.textSecondary}
-            style={[
-              styles.textArea,
-              {
-                textAlign: locale.textAlignStart,
-                fontFamily: resolveSansFontFamily('400', locale.isRTL),
-              },
-            ]}
-          />
-          <PrimaryButton
-            icon="sparkles-outline"
-            label={t('mustaqbali.nafis.analyzeBtn')}
-            loading={loading}
-            disabled={!jdText.trim() || loading}
-            onPress={() => {
-              void analyzeJob();
-            }}
-          />
-          <SecondaryButton
-            compact
-            icon="compass-outline"
-            label={t('mustaqbali.nafis.exploreUae')}
-            onPress={() => {
-              openExploreDestination({ savedOnly: false });
-              router.replace('/(app)');
-            }}
-          />
-        </View>
+        {SHOW_JOB_FIT_TOOL ? (
+          <>
+            <View style={[styles.card, masariShadows.card]}>
+              <AppText variant="subtitle" weight="700" style={{ textAlign: locale.textAlignStart }}>
+                {t('mustaqbali.nafis.jdTitle')}
+              </AppText>
+              <TextInput
+                value={jdText}
+                onChangeText={setJdText}
+                multiline
+                maxLength={4000}
+                placeholder={t('mustaqbali.nafis.jdPlaceholder')}
+                placeholderTextColor={masariColors.textSecondary}
+                style={[
+                  styles.textArea,
+                  {
+                    textAlign: locale.textAlignStart,
+                    fontFamily: resolveSansFontFamily('400', locale.isRTL),
+                  },
+                ]}
+              />
+              <PrimaryButton
+                icon="sparkles-outline"
+                label={t('mustaqbali.nafis.analyzeBtn')}
+                loading={loading}
+                disabled={!jdText.trim() || loading}
+                onPress={() => {
+                  void analyzeJob();
+                }}
+              />
+              <SecondaryButton
+                compact
+                icon="compass-outline"
+                label={t('mustaqbali.nafis.exploreUae')}
+                onPress={() => {
+                  openExploreDestination({ savedOnly: false });
+                  router.replace('/(app)');
+                }}
+              />
+            </View>
 
-        {error ? (
-          <ErrorState
-            title={t('mustaqbali.nafis.jdTitle')}
-            message={error}
-            retryLabel={t('study.retry')}
-            onRetry={() => {
-              void analyzeJob();
-            }}
-          />
-        ) : null}
+            {error ? (
+              <ErrorState
+                title={t('mustaqbali.nafis.jdTitle')}
+                message={error}
+                retryLabel={t('study.retry')}
+                onRetry={() => {
+                  void analyzeJob();
+                }}
+              />
+            ) : null}
 
-        {analysis ? (
-          <View style={[styles.feedbackCard, masariShadows.card]}>
-            <StatusBadge tone="violet" icon="sparkles-outline" label="AI" />
-            <AppText selectable variant="bodySmall" style={{ textAlign: locale.textAlignStart }}>
-              {analysis}
-            </AppText>
-          </View>
+            {analysis ? (
+              <View style={[styles.feedbackCard, masariShadows.card]}>
+                <StatusBadge tone="violet" icon="sparkles-outline" label="AI" />
+                <AppText selectable variant="bodySmall" style={{ textAlign: locale.textAlignStart }}>
+                  {analysis}
+                </AppText>
+              </View>
+            ) : null}
+          </>
         ) : null}
       </View>
     </ScreenContainer>

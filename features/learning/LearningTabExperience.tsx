@@ -125,7 +125,6 @@ export function LearningTabExperience(): React.JSX.Element {
         <SectionHeader title={locale.isRTL ? 'أدوات التعلم' : 'Learning tools'} />
         <SecondaryButton icon="map-outline" label={locale.isRTL ? 'مسارات التعلم' : 'Learning paths'} onPress={() => router.push('/(app)/learning-path')} />
         <SecondaryButton icon="book-outline" label={locale.isRTL ? 'درس مجاني' : 'Free lesson'} onPress={() => router.push('/(app)/free-lesson')} />
-        <SecondaryButton icon="videocam-outline" label={locale.isRTL ? 'استوديو المحاضرات' : 'Lecture Studio'} onPress={() => router.push('/(app)/lecture-studio')} />
       </View>
       {query.isPending ? (
         <LoadingSkeleton rows={3} />

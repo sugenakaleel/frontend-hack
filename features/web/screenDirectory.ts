@@ -13,17 +13,13 @@ export const tools = [
   ['learning-journey','Weekly journey','الرحلة الأسبوعية','learning','planner'],
   ['learning-path','Learning paths','مسارات التعلّم','learning','planner'],
   ['learning-library','Resource library','مكتبة الموارد','learning','directory'],
-  ['lecture-studio','Lecture studio','استوديو المحاضرات','learning','studio'],
   ['skill-retention','Scheduled reviews','المراجعات المجدولة','learning','planner'],
   ['free-lesson','Free lesson','درس مجاني','learning','reader'],
   ['interviews','Interview studio','استوديو المقابلات','practice','studio'],
   ['communication','Communication','التواصل','practice','studio'],
-  ['career-play','Career Play','ألعاب المهن','practice','reader'],
   ['workplace-lab','Workplace lab','مختبر بيئة العمل','practice','reader'],
-  ['virtual-workspace','Task board','لوحة المهام','practice','planner'],
   ['skills-passport','Skills passport','جواز المهارات','account','directory'],
   ['progress','My progress','تقدّمي','account','directory'],
-  ['rewards','Rewards','المكافآت','account','directory'],
   ['settings','Settings','الإعدادات','account','account'],
 ] as const satisfies readonly (readonly [string,string,string,Section,Layout])[];
 export function screenLayout(path: string, tab: string): Layout {

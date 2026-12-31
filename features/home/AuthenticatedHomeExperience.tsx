@@ -16,6 +16,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { StudentProfilePane } from '@/app/(app)/profile';
+import { MariamDemoCard } from '@/features/home/MariamDemoCard';
 import { WorkspaceTab } from '@/components/ui/WorkspaceTab';
 import { forEducation } from './educationFit';
 import { NafisProgrammes } from '@/features/home/OpportunityTools';
@@ -1014,6 +1015,8 @@ export function AuthenticatedHomeExperience(): React.JSX.Element {
                 </View>
               </View>
             ) : null}
+
+            <MariamDemoCard />
           </ScrollView>
         </WorkspaceTab>
 

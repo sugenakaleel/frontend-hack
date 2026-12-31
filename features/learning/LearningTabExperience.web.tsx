@@ -148,7 +148,6 @@ export function LearningTabExperience(): React.JSX.Element {
           {([
             { href: '/(app)/learning-path', icon: 'path', title: text('Learning paths', 'مسارات التعلم'), body: text('Explore a direction for your future.', 'اكتشف اتجاهًا لمستقبلك.') },
             { href: '/(app)/free-lesson', icon: 'book', title: text('Free lesson', 'درس مجاني'), body: text('Try something new, at your pace.', 'جرّب شيئًا جديدًا بوتيرتك.') },
-            { href: '/(app)/lecture-studio', icon: 'video', title: text('Lecture Studio', 'استوديو المحاضرات'), body: text('Turn a topic into a video lesson.', 'حوّل موضوعًا إلى درس فيديو.') },
           ] as const).map((tool) => <li key={tool.href}><LearningLink href={tool.href} className="web-learning-tool"><span className="web-learning-symbol"><LearningIcon kind={tool.icon} /></span><span><strong>{tool.title}</strong><small>{tool.body}</small></span><LearningIcon kind="arrow" /></LearningLink></li>)}
         </ul></section>
         <LearningLink href="/(app)/learning-library" className="web-learning-panel web-learning-resource"><span className="web-learning-symbol"><LearningIcon kind="library" /></span><h2>{copy.library}</h2><p>{copy.libraryBody}</p><span className="web-learning-inline-action">{text('Browse materials', 'تصفح المواد')}<LearningIcon kind="arrow" /></span></LearningLink>

@@ -160,12 +160,7 @@ function Activity({ mode, owner }: { mode: Mode; owner: string }) {
                 disabled={state.lab[q.id] === undefined || locked}
                 onPress={() => setLabIndex(labIndex + 1)}
               />
-            ) : (
-              <PrimaryButton
-                label={c('Open Game Zone & Rewards', 'افتح ساحة الألعاب والمكافآت')}
-                onPress={() => router.push('/(app)/rewards')}
-              />
-            )}
+            ) : null}
           </>
         )}
 
@@ -220,10 +215,6 @@ function Activity({ mode, owner }: { mode: Mode; owner: string }) {
                   label={c('Play again', 'العب مرة أخرى')}
                   disabled={locked}
                   onPress={() => change.mutate({ type: 'replay' })}
-                />
-                <SecondaryButton
-                  label={c('Open Game Zone & Rewards', 'افتح ساحة الألعاب والمكافآت')}
-                  onPress={() => router.push('/(app)/rewards')}
                 />
               </>
             )}

@@ -4,11 +4,12 @@ import { useQuery } from '@tanstack/react-query';
 import { AppText, SecondaryButton } from '@/components/ui';
 import { useAppLocale } from '@/hooks/useAppLocale';
 import { apiClient } from '@/services/apiClient';
-import { homepageApi } from '@/services/homepageApi';
+import { homepageApi, isOpportunityVerified } from '@/services/homepageApi';
 import { useStudentWorkspaceStore } from '@/store/useStudentWorkspaceStore';
 
 import { profileRecommendationKey } from '@/services/profileEditing';
 import { forEducation } from './educationFit';
+import { exploreKind } from './opportunityFeed';
 
 export function OpportunityWatch() {
   const { isRTL } = useAppLocale();
@@ -92,8 +93,8 @@ export function NafisProgrammes({compact=false,search='',onSeeAll}:{compact?:boo
   const matches = result.data?.opportunities.filter(p => ['active','recurring'].includes(p.status) && p.verification_status === 'verified' && p.source_retrieval_status === 'success' && p.title.toLowerCase().includes(search.trim().toLowerCase()));
   return (
     <View style={{ gap: 8 }}>
-      <AppText variant="subtitle">
-        {isRTL ? 'برامج موثّقة من دليل نافس' : 'Verified programmes from Nafis Navigator'}
+      <AppText variant="subtitle" weight="700">
+        {isRTL ? 'برامج نافس' : 'Nafis Programmes'}
       </AppText>
       {result.isPending && (
         <AppText>{isRTL ? 'جارٍ التحميل…' : 'Loading…'}</AppText>
@@ -142,6 +143,80 @@ export function NafisProgrammes({compact=false,search='',onSeeAll}:{compact?:boo
             )}
         </View>
       ))}
+    </View>
+  );
+}
+
+export function UniversityScholarships({
+  onBrowseExplore,
+}: {
+  readonly onBrowseExplore?: () => void;
+} = {}) {
+  const { isRTL } = useAppLocale();
+  const owner = useStudentWorkspaceStore((s) => s.ownerUid);
+  const recommended = useStudentWorkspaceStore((s) => s.recommendedOpportunities);
+  const loading = useStudentWorkspaceStore((s) => s.loadingRecommendations);
+  const [linkError, setLinkError] = useState(false);
+
+  const scholarships = owner
+    ? recommended.filter(
+        (item) => exploreKind(item) === 'scholarship' && isOpportunityVerified(item),
+      )
+    : [];
+
+  return (
+    <View style={{ gap: 8 }}>
+      <AppText variant="subtitle" weight="700">
+        {isRTL ? 'المنح الدراسية الجامعية' : 'University Scholarships'}
+      </AppText>
+      {loading && scholarships.length === 0 ? (
+        <AppText>{isRTL ? 'جارٍ التحميل…' : 'Loading…'}</AppText>
+      ) : null}
+      {linkError ? (
+        <AppText accessibilityRole="alert">
+          {isRTL ? 'تعذّر فتح الرابط الرسمي.' : 'Could not open the official link.'}
+        </AppText>
+      ) : null}
+      {!loading && scholarships.length === 0 ? (
+        <AppText>
+          {isRTL
+            ? 'لا تتوفر منح دراسية جامعية موثقة حالياً.'
+            : 'No verified university scholarships are currently listed.'}
+        </AppText>
+      ) : null}
+      {scholarships.map((item) => {
+        const officialLink =
+          item.application_url || item.official_url || item.source_url || item.url;
+        const org = item.organization || item.provider || item.employer;
+        const deadline = item.application_deadline || item.deadline;
+        return (
+          <View key={item.id} style={{ gap: 4 }}>
+            <AppText weight="700">{item.title}</AppText>
+            {org ? <AppText>{org}</AppText> : null}
+            {deadline ? (
+              <AppText>
+                {isRTL ? `الموعد النهائي: ${deadline}` : `Deadline: ${deadline}`}
+              </AppText>
+            ) : null}
+            {officialLink?.startsWith('https://') ? (
+              <SecondaryButton
+                compact
+                label={isRTL ? 'عرض المنحة الرسمية' : 'View official scholarship'}
+                onPress={() =>
+                  void Linking.openURL(officialLink).catch(() => setLinkError(true))
+                }
+              />
+            ) : null}
+          </View>
+        );
+      })}
+      {onBrowseExplore ? (
+        <SecondaryButton
+          compact
+          label={isRTL ? 'تصفح المنح في الاستكشاف' : 'Browse scholarships in Explore'}
+          onPress={onBrowseExplore}
+        />
+      ) : null}
     </View>
   );
 }

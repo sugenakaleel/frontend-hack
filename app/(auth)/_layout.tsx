@@ -28,6 +28,7 @@ export default function AuthGroupLayout(): React.JSX.Element | null {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="language" />
       <Stack.Screen name="login" />
+      <Stack.Screen name="register" />
     </Stack>
   );
 }
