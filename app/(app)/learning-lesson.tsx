@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
   AppText,
@@ -22,6 +22,7 @@ import { topicTaskProgress } from '@/features/learning/learningProgress';
 import { learningHome, lessonRoute, overviewRoute } from '@/features/learning/lessonNavigation';
 import { useRememberLesson } from '@/features/learning/lessonVisit';
 import { learningApi } from '@/services/learningApi';
+import { awardEligibleActivityEnergy } from '@/features/home/CareerActivityScreen';
 import { masariColors, masariRadii, masariShadows } from '@/styles/tokens';
 
 export default function LessonScreen(): React.JSX.Element {
@@ -37,6 +38,7 @@ export default function LessonScreen(): React.JSX.Element {
   const locale = useAppLocale();
   const copy = useLearningCopy();
   const router = useRouter();
+  const qc = useQueryClient();
   const query = useQuery({
     queryKey: ['study', owner, jid],
     queryFn: () => learningApi.get(jid!),
@@ -66,6 +68,17 @@ export default function LessonScreen(): React.JSX.Element {
   const isCompleted = taskProg.total > 0 && taskProg.completed >= taskProg.total;
   const progressPct =
     taskProg.total > 0 ? Math.round((taskProg.completed / taskProg.total) * 100) : 0;
+
+  useEffect(() => {
+    if (owner && jid && topic?.id && isCompleted) {
+      void awardEligibleActivityEnergy(owner, qc, {
+        activityId: `lesson:${jid}:${topic.id}`,
+        kind: 'lesson',
+        titleEn: `Lesson completed: ${topic.title}`,
+        titleAr: `إتمام درس: ${topic.title}`,
+      });
+    }
+  }, [isCompleted, jid, owner, qc, topic?.id, topic?.title]);
 
   return (
     <ScreenContainer
