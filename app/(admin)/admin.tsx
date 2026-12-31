@@ -30,7 +30,7 @@ export default function OwnerAdminDashboardScreen(): React.JSX.Element {
       edges={['top', 'bottom', 'left', 'right']}
       style={styles.safeArea}>
       <AppHeader
-        title="Masari Admin"
+        title="TawteenPro Admin"
         subtitle="Owner Console"
         rightAction={<SecondaryButton compact label="Sign out" onPress={() => { void signOut(); }} />}
         showBrandMark
