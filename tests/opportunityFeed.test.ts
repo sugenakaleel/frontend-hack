@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { applicationLinkFor, selectHomeOpportunityFeed } from '../features/home/opportunityFeed.ts';
+import { applicationLinkFor, selectHomeOpportunityFeed, diverseExplore, exploreKind } from '../features/home/opportunityFeed.ts';
 import type { VerifiedOpportunityItem } from '../services/homepageApi.ts';
 
 function opportunity(id: string): VerifiedOpportunityItem {
@@ -21,6 +21,13 @@ describe('Home opportunity feed selection', () => {
       assert.equal(applicationLinkFor({ ...application, lifecycle_status }), null);
     }
     assert.equal(applicationLinkFor({ ...application, lifecycle_status: 'active' }), application.application_url);
+  });
+
+  it('surfaces the best available match of each kind before additional jobs without inventing records', () => {
+    const items=['job','government_employment','hackathon','research_programme','technical_competition'].map((category,i)=>({...opportunity(String(i)), category}));
+    assert.deepEqual(diverseExplore(items).map(x=>x.id), ['0','2','3','1','4']);
+    assert.equal(exploreKind(items[4]!), 'competition');
+    assert.deepEqual(diverseExplore([]), []);
   });
 
   it('prefers personalized matches and limits Home to five cards', () => {

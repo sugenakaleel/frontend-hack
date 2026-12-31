@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Masari",
+    "name": "TawteenPro",
     "slug": "masari",
     "version": "0.1.0",
     "scheme": [
@@ -27,8 +27,8 @@
       "bundleIdentifier": "ae.masari.mobile",
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
-        "NSMicrophoneUsageDescription": "Masari uses your microphone for live voice conversations with your AI career onboarding and profile advisor.",
-        "NSCameraUsageDescription": "Masari uses your camera only when you choose to take a profile photo.",
+        "NSMicrophoneUsageDescription": "TawteenPro uses your microphone for live voice conversations with your AI career onboarding and profile advisor.",
+        "NSCameraUsageDescription": "TawteenPro uses your camera only when you choose to take a profile photo.",
         "CFBundleURLTypes": [
           {
             "CFBundleURLSchemes": [
@@ -42,7 +42,7 @@
     },
     "android": {
       "package": "ae.masari.mobile",
-      "versionCode": 4,
+      "versionCode": 5,
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
       "permissions": [
         "android.permission.RECORD_AUDIO",
@@ -95,15 +95,15 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Masari uses your camera only when you choose to take a profile photo.",
+          "cameraPermission": "TawteenPro uses your camera only when you choose to take a profile photo.",
           "recordAudioAndroid": false
         }
       ],
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Masari uses your camera only when you choose to take a profile photo.",
-          "photosPermission": "Masari accesses a selected photo only when you choose one for your profile."
+          "cameraPermission": "TawteenPro uses your camera only when you choose to take a profile photo.",
+          "photosPermission": "TawteenPro accesses a selected photo only when you choose one for your profile."
         }
       ],
       "expo-video",

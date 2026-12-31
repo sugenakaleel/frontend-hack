@@ -23,6 +23,7 @@ import { useLearningCopy } from '@/features/learning/learningCopy';
 import { lessonRoute, nextLesson } from '@/features/learning/lessonNavigation';
 import { CourseChat } from '@/features/learning/CourseChat';
 import { CourseStudio } from '@/features/learning/CourseStudio';
+import { JourneyResources } from '@/features/learning/JourneyResources';
 import { useLessonVisit } from '@/features/learning/lessonVisit';
 import { taskProgress, topicTaskProgress } from '@/features/learning/learningProgress';
 import { learningApi, type Detail, type Week } from '@/services/learningApi';
@@ -297,6 +298,7 @@ function JourneyDetail({
   const next = !complete && nextLesson(j, visit);
   return (
     <>
+      <JourneyResources key={`${owner}:${id}`} owner={owner} journey={j} />
       <View
         style={{
           padding: 20,

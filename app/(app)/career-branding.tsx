@@ -42,6 +42,7 @@ function BrandingContent({ owner }: { owner: string }): React.JSX.Element {
   const openProfileDestination = useStudentWorkspaceStore((s) => s.openProfileDestination);
 
   const [tab, setTab] = useState<BrandingTab>('resume');
+  const [source, setSource] = useState<'profile' | 'upload'>('profile');
   const [targetRole, setTargetRole] = useState(
     profile?.preferred_roles?.[0] || profile?.career_interests?.[0] || '',
   );
@@ -112,12 +113,13 @@ function BrandingContent({ owner }: { owner: string }): React.JSX.Element {
         </View>
 
         {tab === 'resume' && <View style={[styles.card, masariShadows.card]}>
-          {!profile && saved.isFetching ? <AppText accessibilityLiveRegion="polite">{locale.isRTL ? 'جارٍ تحميل الملف الشخصي…' : 'Loading your profile…'}</AppText>
+          <View style={[styles.chipsWrap, {flexDirection:locale.rowDirection}]}><FilterChip label={locale.isRTL?'من الملف الشخصي':'From saved profile'} selected={source==='profile'} onPress={()=>setSource('profile')}/><FilterChip label={locale.isRTL?'من سيرة مرفوعة':'Tailor an uploaded CV'} selected={source==='upload'} onPress={()=>setSource('upload')}/></View>
+          {source==='upload' ? <CvWorkspace profile={profile} owner={owner} initialRole={targetRole} manage={()=>{openProfileDestination({section:'documents',edit:true}); router.replace('/(app)');}}/> : !profile && saved.isFetching ? <AppText accessibilityLiveRegion="polite">{locale.isRTL ? 'جارٍ تحميل الملف الشخصي…' : 'Loading your profile…'}</AppText>
             : !profile && saved.isError ? <SecondaryButton label={locale.isRTL ? 'إعادة تحميل الملف الشخصي' : 'Retry loading profile'} onPress={() => void saved.refetch()} />
             : <ProfileCvExport profile={profile} />}
         </View>}
 
-        {(tab === 'resume' || tab === 'portfolio') && (
+        {tab === 'portfolio' && (
           <View style={[styles.card, masariShadows.card]}>
             <View style={[styles.rowBetween, { flexDirection: locale.rowDirection }]}>
               <AppText variant="title" weight="700" style={{ textAlign: locale.textAlignStart }}>
@@ -193,12 +195,7 @@ function BrandingContent({ owner }: { owner: string }): React.JSX.Element {
               }}
             />
 
-            {tab === 'portfolio' ? <PortfolioExport profile={profile} /> : (
-              <CvWorkspace owner={owner} initialRole={targetRole} manage={() => {
-                openProfileDestination({ section: 'documents', edit: false });
-                router.replace('/(app)');
-              }} />
-            )}
+            <PortfolioExport profile={profile} />
           </View>
         )}
 

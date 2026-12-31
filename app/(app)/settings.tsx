@@ -78,7 +78,7 @@ export default function SettingsScreen(): React.JSX.Element {
           </View>
         </View>
 
-        <SecondaryButton icon="help-circle-outline" label={locale.isRTL ? 'عرض جولة مساري' : 'Show the Masari guide'} onPress={() => setTour(true)} />
+        <SecondaryButton icon="help-circle-outline" label={locale.isRTL ? 'عرض جولة TawteenPro' : 'Show the TawteenPro guide'} onPress={() => setTour(true)} />
         {tour && session && <WorkspaceTour replay owner={session.uid} onClose={() => setTour(false)} />}
         {session && <View style={[styles.card, masariShadows.card]}><ReminderSettings owner={session.uid} /></View>}
 

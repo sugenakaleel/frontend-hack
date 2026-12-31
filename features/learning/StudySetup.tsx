@@ -17,6 +17,8 @@ import { ApiClientError } from '@/services/apiClient';
 import { focusOptions, specializationOptions } from './passportModel';
 import { studyValidationMessage } from './studyValidation';
 import { studyTimeZone } from './studyTimeZone';
+import { JourneyGenerate, rememberResources } from './JourneyResources';
+import type { Tool } from './courseStudioModel';
 
 export function StudyInput({
   label,
@@ -175,7 +177,7 @@ export function StudySetup({
     language: initial?.preferences.language ?? locale.language,
   };
   const generate = useMutation({
-    mutationFn: () =>
+    mutationFn: (_selection: readonly Tool[] | undefined) =>
       initial
         ? learningApi.patch(initial.journey_id, {
             proficiency: prefs.proficiency,
@@ -187,7 +189,8 @@ export function StudySetup({
             language: prefs.language,
           })
         : learningApi.create(prefs, key),
-    onSuccess: (result) => {
+    onSuccess: (result, selection) => {
+      if (!initial && selection) rememberResources(owner, result.journey_id, selection);
       client.setQueryData(['study', owner, result.journey_id], result);
       void client.invalidateQueries({ queryKey: ['study-journeys', owner] });
       onOpen(result.journey_id);
@@ -542,12 +545,8 @@ export function StudySetup({
             />
           </View>
           <View style={{ flex: 1.6 }}>
-            <PrimaryButton
-              icon="sparkles-outline"
-              label={t(initial ? 'study.savePreferences' : 'study.generate')}
-              loading={generate.isPending}
-              onPress={() => generate.mutate()}
-            />
+            {initial ? <PrimaryButton icon="sparkles-outline" label={t('study.savePreferences')} loading={generate.isPending} onPress={() => generate.mutate(undefined)} />
+              : <JourneyGenerate label={t('study.generate')} busy={generate.isPending} submit={selection=>generate.mutate(selection)} />}
           </View>
         </View>
       )}

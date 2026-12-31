@@ -3,14 +3,16 @@ import { useTranslation } from 'react-i18next';
 
 import { useAuth } from '@/features';
 import { forEducation } from '@/features/home/educationFit';
-import { applicationLinkFor } from '@/features/home/opportunityFeed';
+import { useNavigatorMatches } from './useNavigatorMatches.web';
+import { mergeMatches } from './navigatorMatches';
+import { applicationLinkFor, exploreKind, diverseExplore, extraExploreFilters } from '@/features/home/opportunityFeed';
 import { useAppLocale } from '@/hooks/useAppLocale';
 import { isOpportunityVerified, type VerifiedOpportunityItem } from '@/services/homepageApi';
 import { useStudentWorkspaceStore } from '@/store/useStudentWorkspaceStore';
 
 import './explore.css';
 
-type Filter = 'all' | 'saved' | 'specialist' | 'competition' | 'internship' | 'scholarship' | 'graduate' | 'job';
+type Filter = typeof extraExploreFilters[number][0] | 'all' | 'saved' | 'specialist' | 'competition' | 'internship' | 'scholarship' | 'graduate' | 'job';
 type Selection = { item: VerifiedOpportunityItem; specialist: boolean };
 
 export function ExploreDesk(): React.JSX.Element {
@@ -43,6 +45,9 @@ function OwnedExploreDesk({ uid }: { uid: string }): React.JSX.Element {
   const level = workspace.profile?.education_level;
   const recommendations = useMemo(() => forEducation(workspace.recommendedOpportunities, level), [workspace.recommendedOpportunities, level]);
   const researchItems = useMemo(() => forEducation(workspace.research.items, level), [workspace.research.items, level]);
+  const navigator = useNavigatorMatches(uid, workspace.profile);
+  const nafis = navigator.items.filter(item=>item.nafis);
+  const combined = mergeMatches(recommendations, researchItems, navigator.items);
   const researchAvailable = researchItems.length > 0;
   const currentFilter = workspace.exploreSavedOnly ? 'saved' : filter === 'saved' || (filter === 'specialist' && !researchAvailable) ? 'all' : filter;
   const selected = active && selection && (!selection.specialist || researchItems.includes(selection.item)) ? selection.item : null;
@@ -53,17 +58,16 @@ function OwnedExploreDesk({ uid }: { uid: string }): React.JSX.Element {
     workspace.setExploreSavedOnly(next === 'saved');
     if (next === 'specialist') setQuery('');
   };
-  const source = currentFilter === 'saved' ? workspace.savedOpportunities.map((record) => record.opportunity) : currentFilter === 'specialist' ? researchItems : recommendations;
+  const source = currentFilter === 'saved' ? workspace.savedOpportunities.map((record) => record.opportunity) : currentFilter === 'specialist' ? researchItems : currentFilter === 'nafis' ? nafis : currentFilter === 'all' ? diverseExplore(combined) : combined;
   const results = source.filter((item) => {
-    if (!['all', 'saved', 'specialist'].includes(currentFilter)) {
-      const category = `${item.category || ''} ${item.record_type || ''}`.toLowerCase();
-      if (currentFilter === 'competition' ? !/hackathon|mlh_event|competition/.test(category) : !category.includes(currentFilter)) return false;
+    if (!['all', 'saved', 'specialist', 'nafis'].includes(currentFilter)) {
+      if (exploreKind(item) !== currentFilter) return false;
     }
     const search = query.trim().toLowerCase();
     return !search || [item.title, item.organization, item.employer, item.provider, item.location, item.emirate, item.category, item.summary, item.description].filter(Boolean).join(' ').toLowerCase().includes(search);
   });
-  const loading = currentFilter === 'saved' ? workspace.loadingSaved : currentFilter === 'specialist' ? workspace.research.status === 'loading' : workspace.loadingRecommendations;
-  const feedError = currentFilter === 'saved' ? workspace.savedError : currentFilter === 'specialist' ? null : workspace.recError;
+  const loading = currentFilter === 'saved' ? workspace.loadingSaved : currentFilter === 'specialist' ? workspace.research.status === 'loading' : workspace.loadingRecommendations || navigator.query.isFetching;
+  const feedError = currentFilter === 'saved' ? workspace.savedError : currentFilter === 'specialist' ? null : currentFilter === 'nafis' ? navigator.query.error?.message : workspace.recError || navigator.query.error?.message;
   const canAct = () => useStudentWorkspaceStore.getState().ownerUid === uid;
   const closeDetails = useCallback(() => setSelection(null), []);
 
@@ -73,6 +77,7 @@ function OwnedExploreDesk({ uid }: { uid: string }): React.JSX.Element {
 
   const refresh = () => {
     if (!canAct() || workspace.refreshingDashboard) return;
+    void navigator.query.refetch();
     void workspace.refreshDashboard(uid, t('errors.unexpected'), (profile) => {
       if (!canAct()) return;
       syncOnboardingProgress({
@@ -111,6 +116,7 @@ function OwnedExploreDesk({ uid }: { uid: string }): React.JSX.Element {
     { key: 'all', label: t('home.filterAll') },
     { key: 'saved', label: `${t('home.filterSaved')} (${number(workspace.savedOpportunities.length)})` },
     ...(researchAvailable ? [{ key: 'specialist' as const, label: t('home.specialistMatches', { count: researchItems.length }) }] : []),
+    ...extraExploreFilters.map(([key,en,ar])=>({key,label:copy(en,ar)})),
     { key: 'competition', label: t('home.competitionFilter') },
     { key: 'internship', label: t('home.filterInternship') },
     { key: 'scholarship', label: t('home.filterScholarship') },
@@ -121,6 +127,7 @@ function OwnedExploreDesk({ uid }: { uid: string }): React.JSX.Element {
   const location = (item: VerifiedOpportunityItem) => item.location || item.emirate || copy('UAE', 'الإمارات العربية المتحدة');
   const matchReason = (item: VerifiedOpportunityItem) => locale.isRTL ? item.match_reason_ar || item.match_reason_en : item.match_reason_en || item.match_reason_ar;
   const bookmarkButton = (item: VerifiedOpportunityItem) => {
+    if ('navigator' in item) return null;
     const saved = workspace.savedIds.includes(item.id);
     const busy = workspace.pendingBookmarkIds.includes(item.id);
     return <button type="button" className="explore-button explore-bookmark" aria-pressed={saved} aria-label={`${t(saved ? 'home.bookmarkRemoveLabel' : 'home.bookmarkSaveLabel')}: ${item.title}`} disabled={busy || dismissingId === item.id} aria-busy={busy} onClick={() => bookmark(item)}>
@@ -181,7 +188,7 @@ function OwnedExploreDesk({ uid }: { uid: string }): React.JSX.Element {
         {loading && source.length === 0 ? <div className="explore-empty" role="status">{copy('Loading opportunities…', 'جارٍ تحميل الفرص…')}</div> : results.length ? <ul className="explore-result-list">
           {results.map((item) => <li className="explore-result" key={item.id}>
             <div className="explore-result-main">
-              <div className="explore-meta"><span>{item.category || item.record_type || copy('Opportunity', 'فرصة')}</span>{isOpportunityVerified(item) && <span className="explore-verified">{t(currentFilter === 'specialist' && !applicationLinkFor(item) ? 'home.officialInfoLabel' : 'home.verifiedLabel')}</span>}</div>
+              <div className="explore-meta"><span>{'nafis' in item && item.nafis ? 'Nafis · ' : ''}{item.category || item.record_type || copy('Opportunity', 'فرصة')}</span>{isOpportunityVerified(item) && <span className="explore-verified">{t(currentFilter === 'specialist' && !applicationLinkFor(item) ? 'home.officialInfoLabel' : 'home.verifiedLabel')}</span>}</div>
               <h3><button type="button" className="explore-title-button" onClick={() => { setDismissError(null); setSelection({ item, specialist: currentFilter === 'specialist' }); }}>{item.title}</button></h3>
               <p className="explore-provider"><bdi>{provider(item)}</bdi><span aria-hidden="true"> · </span><bdi>{location(item)}</bdi></p>
               {(item.summary || item.description) && <p className="explore-summary">{item.summary || item.description}</p>}
@@ -211,7 +218,7 @@ function OwnedExploreDesk({ uid }: { uid: string }): React.JSX.Element {
       {workspace.bookmarkError && errorNotice(workspace.bookmarkError, workspace.clearBookmarkError)}
       {dismissError && errorNotice(dismissError, () => setDismissError(null))}
       <div className="explore-dialog-actions">{bookmarkButton(selected)}{officialLink && <a className="explore-button explore-primary" href={officialLink} target="_blank" rel="noopener noreferrer">{t(applicationLink && officialLink === applicationLink ? 'home.applyOfficialAction' : 'home.viewOfficialSource')}<span className="explore-sr-only">{copy(' (opens in a new tab)', ' (يفتح في علامة تبويب جديدة)')}</span><span aria-hidden="true">↗</span></a>}</div>
-      <button type="button" className="explore-button explore-dismiss" disabled={dismissingId !== null || workspace.pendingBookmarkIds.includes(selected.id)} aria-busy={dismissingId === selected.id} onClick={() => void dismiss()}>{dismissingId === selected.id ? copy('Dismissing…', 'جارٍ إخفاء التوصية…') : t('home.dismissRecommendation')}</button>
+      {!('navigator' in selected) && <button type="button" className="explore-button explore-dismiss" disabled={dismissingId !== null || workspace.pendingBookmarkIds.includes(selected.id)} aria-busy={dismissingId === selected.id} onClick={() => void dismiss()}>{dismissingId === selected.id ? copy('Dismissing…', 'جارٍ إخفاء التوصية…') : t('home.dismissRecommendation')}</button>}
     </OpportunityDialog>}
   </section>;
 }

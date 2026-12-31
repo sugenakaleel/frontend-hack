@@ -7,7 +7,7 @@ export type Match = { matched_terms: string[]; missing_terms: string[]; limitati
 export type Decision = 'approved' | 'rejected';
 export type Evidence = { proposal_id: string; text: string; source_location: string; approval_status: Decision | 'pending' };
 export type Version = { version_id: string; target_role: string; version_number: number };
-export type VersionDetail = Version & { rendered_text: string; limitations: string[] };
+export type VersionDetail = Version & { rendered_text: string; evidence: { category: string; text: string }[]; limitations: string[] };
 export type ExportFormat = 'pdf' | 'docx';
 const root = '/api/v1/cvs';
 const doc = (id: string) => `${root}/${encodeURIComponent(id)}`;

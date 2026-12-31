@@ -2,7 +2,20 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createCvClient, parseTerms } from '../features/branding/cvClient.ts';
 import { portfolioText } from '../features/branding/portfolio.ts';
-import { profileCv, cvPdfRequest } from '../features/branding/profileCv.ts';
+import { profileCv, tailoredCv, combineCv, cvPdfRequest } from '../features/branding/profileCv.ts';
+
+test('tailored PDF uses version evidence, excludes duplicate header data and follows the selected layout', () => {
+  const cv = tailoredCv({ name: 'Student', contact: ['student@example.invalid'] }, 'Designer', [
+    { category: 'other', text: 'Student' }, { category: 'projects', text: 'Accessible maps' },
+    { category: 'projects', text: 'Accessible maps' }, { category: 'other', text: 'Student award' },
+  ], true);
+  assert.deepEqual(cv.sections.map(s => s.lines), [['Designer'], ['Accessible maps'], ['Student award']]);
+  const combined = combineCv(cv, {...cv, sections:[{heading:'المشاريع', lines:[' Accessible maps ', 'Second project']}]});
+  assert.deepEqual(combined.sections[1]!.lines, ['Accessible maps', 'Second project']);
+  assert.deepEqual(cv.sections[1]!.lines, ['Accessible maps']);
+  assert.equal(cv.sections[1]!.heading, 'المشاريع');
+  assert.deepEqual(cvPdfRequest(cv, 'modern', 'ar', 'unused'), { ...cv, template: 'modern', language: 'ar' });
+});
 
 test('profile PDF uses only previewed content and never includes a photo in text-only templates', () => {
   const p = { full_name: ' Student ', email: 'a@example.invalid', skills: ['SQL', 'SQL'], employment_experience: [], internship_experience: [], projects: ['Project'], academic_achievements: [], certifications: [], languages_spoken: [], cv_document_ids: ['private-id'], additional_information: 'private note' } as unknown as MasariStudentProfile;

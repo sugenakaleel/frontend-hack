@@ -7,6 +7,7 @@ import { apiClient } from '@/services/apiClient';
 import { homepageApi } from '@/services/homepageApi';
 import { useStudentWorkspaceStore } from '@/store/useStudentWorkspaceStore';
 
+import { profileRecommendationKey } from '@/services/profileEditing';
 import { forEducation } from './educationFit';
 
 export function OpportunityWatch() {
@@ -69,24 +70,30 @@ type Programme = {
   id: string;
   title: string;
   status: string;
+  verification_status?: string;
+  source_retrieval_status?: string;
+  source_url?: string;
   application_url?: string;
   deadline?: string;
 };
-export function NafisProgrammes() {
+export function NafisProgrammes({compact=false,search='',onSeeAll}:{compact?:boolean;search?:string;onSeeAll?:()=>void} = {}) {
   const { isRTL } = useAppLocale();
   const owner = useStudentWorkspaceStore((s) => s.ownerUid);
+  const profileKey = useStudentWorkspaceStore(s => s.profile ? profileRecommendationKey({...s.profile}) : '');
   const result = useQuery({
-    queryKey: ['nafis-programmes', owner],
+    queryKey: ['nafis-programmes', owner, profileKey],
     queryFn: () =>
       apiClient.request<{ opportunities: Programme[] }>(
         '/api/v1/nafis-navigator/opportunities',
       ),
     enabled: !!owner,
   });
+  const [linkError, setLinkError] = useState(false);
+  const matches = result.data?.opportunities.filter(p => ['active','recurring'].includes(p.status) && p.verification_status === 'verified' && p.source_retrieval_status === 'success' && p.title.toLowerCase().includes(search.trim().toLowerCase()));
   return (
     <View style={{ gap: 8 }}>
       <AppText variant="subtitle">
-        {isRTL ? 'برامج نافس الموثقة' : 'Verified Nafis programmes'}
+        {isRTL ? 'برامج موثّقة من دليل نافس' : 'Verified programmes from Nafis Navigator'}
       </AppText>
       {result.isPending && (
         <AppText>{isRTL ? 'جارٍ التحميل…' : 'Loading…'}</AppText>
@@ -100,14 +107,16 @@ export function NafisProgrammes() {
           />
         </>
       )}
-      {result.data?.opportunities.length === 0 && (
+      {matches?.length === 0 && (
         <AppText>
           {isRTL
             ? 'لا تتوفر برامج موثقة حالياً.'
             : 'No verified programmes are currently listed.'}
         </AppText>
       )}
-      {result.data?.opportunities.map((p) => (
+      {linkError && <AppText accessibilityRole="alert">{isRTL?'تعذّر فتح الرابط الرسمي.':'Could not open the official application link.'}</AppText>}
+      {compact && !!matches?.length && onSeeAll && <SecondaryButton compact label={isRTL?'عرض برامج نافس':'Browse Nafis programmes'} onPress={onSeeAll}/>}
+      {(compact ? matches?.slice(0,1) : matches)?.map((p) => (
         <View key={p.id} style={{ gap: 4 }}>
           <AppText weight="700">{p.title}</AppText>
           <AppText>
@@ -119,6 +128,7 @@ export function NafisProgrammes() {
                 ? 'برنامج دوري، تحقق من مواعيد التقديم'
                 : 'Recurring programme; check the application window'}
           </AppText>
+          {p.source_url?.startsWith('https://') && <SecondaryButton compact label={isRTL?'عرض المصدر الرسمي':'View official source'} onPress={()=>void Linking.openURL(p.source_url!).catch(()=>setLinkError(true))}/>}
           {p.status === 'active' &&
             p.application_url?.startsWith('https://') && (
               <SecondaryButton
@@ -126,7 +136,7 @@ export function NafisProgrammes() {
                   isRTL ? 'فتح طلب التقديم الرسمي' : 'Open official application'
                 }
                 onPress={() =>
-                  void Linking.openURL(p.application_url!).catch(() => {})
+                  void Linking.openURL(p.application_url!).catch(() => setLinkError(true))
                 }
               />
             )}

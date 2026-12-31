@@ -29,7 +29,7 @@ const pages = [
     'استخدم إنشاء لبدء محادثة إرشادية أو التدريب على مقابلة. افتح القائمة لخريطة الطريق وأدوات السيرة الذاتية والتقدم.',
   ],
   [
-    'Make Masari yours',
+    'Make TawteenPro yours',
     'Update your education in Profile when it changes. Settings has your language, review reminders and this guide.',
     'خصّص مساري',
     'حدّث مرحلتك التعليمية في الملف الشخصي عند تغيرها. تجد اللغة والتذكيرات وهذا الدليل في الإعدادات.',
@@ -80,7 +80,7 @@ export function WorkspaceTour({
           }}
         >
           <AppText variant="caption">
-            {isRTL ? 'جولة مساري' : 'Masari guide'} · {step + 1} /{' '}
+            {isRTL ? 'جولة TawteenPro' : 'TawteenPro guide'} · {step + 1} /{' '}
             {pages.length}
           </AppText>
           <AppText

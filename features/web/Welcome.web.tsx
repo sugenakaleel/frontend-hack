@@ -48,7 +48,7 @@ export function Welcome({ login }: { login: boolean }) {
         {login ? (
           <div className="mw-auth">
             <aside className="mw-auth__story" aria-labelledby="mw-auth-story-title">
-              <p className="mw-public__eyebrow">{c('Masari / Your career workspace', 'مساري / مساحتك المهنية')}</p>
+              <p className="mw-public__eyebrow">{c('TawteenPro / Your career workspace', 'TawteenPro / مساحتك المهنية')}</p>
               <h2 id="mw-auth-story-title">{c('A place to work on what comes next.', 'مساحة للعمل على خطوتك القادمة.')}</h2>
               <p className="mw-auth__intro">{c('You do not need to have it all figured out. Start with an interest, and build from there.', 'لا تحتاج إلى معرفة كل شيء من البداية. ابدأ باهتمام، وابنِ عليه خطوتك التالية.')}</p>
               <ul className="mw-auth__benefits">
@@ -64,7 +64,7 @@ export function Welcome({ login }: { login: boolean }) {
                 <a className="mw-public__text-link mw-auth__back"><span aria-hidden="true">{ar ? '→' : '←'}</span> {c('Explore a sample lesson', 'استكشف درساً تجريبياً')}</a>
               </Link>
               <div className="mw-auth__form">
-                <img className="mw-auth__mascot" src="/masari-companion.png" width={144} height={144} alt={c('Masari career companion', 'رفيق مساري المهني')} />
+                <img className="mw-auth__mascot" src="/masari-companion.png" width={144} height={144} alt={c('TawteenPro career companion', 'رفيق TawteenPro المهني')} />
                 <p className="mw-public__eyebrow">{c('Student access', 'دخول الطلبة')}</p>
                 <h1 id="mw-auth-title">{c('Your next step starts here.', 'خطوتك القادمة تبدأ هنا.')}</h1>
                 <p className="mw-public__description">{c('Sign in to open your career workspace, saved opportunities and weekly plan.', 'سجّل الدخول لفتح مساحتك المهنية وفرصك المحفوظة وخطتك الأسبوعية.')}</p>
@@ -141,7 +141,7 @@ export function Welcome({ login }: { login: boolean }) {
             </section>
           </>
         )}
-        <footer className="mw-public__footer"><span>{c('Masari · Career Compass UAE', 'مساري · بوصلة المسار المهني في الإمارات')}</span><span>{c('Explore. Learn. Prepare.', 'استكشف. تعلّم. استعد.')}</span></footer>
+        <footer className="mw-public__footer"><span>{c('TawteenPro · Career Compass UAE', 'TawteenPro · بوصلة المسار المهني في الإمارات')}</span><span>{c('Explore. Learn. Prepare.', 'استكشف. تعلّم. استعد.')}</span></footer>
       </div>
     </div>
   );

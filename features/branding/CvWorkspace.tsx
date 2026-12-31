@@ -10,6 +10,9 @@ import { createCvClient, parseTerms, type Analysis, type Evidence, type Match, t
 import { savePrivateFile } from './privateFiles';
 import { useBrandingAction } from './useBrandingAction';
 
+import { ProfileCvExport } from './ProfileCvExport';
+import type { MasariStudentProfile } from '@/types/onboarding';
+
 const cv = createCvClient(apiClient);
 const privateQuery = { gcTime: 0, retry: false } as const;
 
@@ -18,7 +21,7 @@ function QueryError({ retry }: { retry: () => void }) {
   return <><AppText accessibilityRole="alert">{c.fail}</AppText><SecondaryButton compact label={c.retry} onPress={retry} /></>;
 }
 
-export function CvWorkspace({ owner, initialRole, manage }: { owner: string; initialRole: string; manage: () => void }) {
+export function CvWorkspace({ owner, initialRole, manage, profile }: { profile: MasariStudentProfile | null; owner: string; initialRole: string; manage: () => void }) {
   const locale = useAppLocale(), c = brandingCopy[locale.language];
   const [selected, select] = useState('');
   const documents = useQuery({ ...privateQuery, queryKey: ['branding', owner, 'documents'], queryFn: cv.documents });
@@ -29,11 +32,11 @@ export function CvWorkspace({ owner, initialRole, manage }: { owner: string; ini
     {documents.isPending ? <ActivityIndicator /> : documents.isError ? <QueryError retry={() => void documents.refetch()} /> : docs.length === 0 ? <AppText>{c.empty}</AppText> : null}
     <View style={[styles.row, { flexDirection: locale.rowDirection }]}>{docs.map(d => <FilterChip key={d.document_id} label={d.original_filename} selected={id === d.document_id} onPress={() => select(d.document_id)} />)}</View>
     <SecondaryButton compact label={c.manage} onPress={manage} />
-    {id ? <DocumentTools key={id} owner={owner} id={id} initialRole={initialRole} /> : null}
+    {id ? <DocumentTools profile={profile} key={id} owner={owner} id={id} initialRole={initialRole} /> : null}
   </View>;
 }
 
-function DocumentTools({ owner, id, initialRole }: { owner: string; id: string; initialRole: string }) {
+function DocumentTools({ owner, id, initialRole, profile }: { profile: MasariStudentProfile | null; owner: string; id: string; initialRole: string }) {
   const locale = useAppLocale(), c = brandingCopy[locale.language];
   const client = useQueryClient();
   const base = ['branding', owner, id];
@@ -77,8 +80,8 @@ function DocumentTools({ owner, id, initialRole }: { owner: string; id: string; 
     {versions.isPending ? <ActivityIndicator /> : versions.isError ? <QueryError retry={() => void versions.refetch()} /> : !versions.data.versions.length ? <AppText>{c.noVersions}</AppText> : null}
     {versions.data?.versions.map(v => <View key={v.version_id}>{action(`v${v.version_number} · ${v.target_role}`, async () => setDetail(await cv.version(id, v.version_id)))}</View>)}
     {detail ? <View style={styles.group}>
-      <AppText weight="700">v{detail.version_number} · {detail.target_role}</AppText><AppText selectable>{detail.rendered_text}</AppText><AppText variant="caption">{detail.limitations.join('\n')}</AppText>
-      {(['pdf', 'docx'] as const).map(format => <View key={format}>{action(`${c.file} ${format.toUpperCase()}`, async () => {
+      <AppText weight="700">v{detail.version_number} · {detail.target_role}</AppText>{detail.target_role.startsWith('Cover letter: ') ? <AppText selectable>{detail.rendered_text}</AppText> : <ProfileCvExport key={detail.version_id} profile={profile} version={detail} />}<AppText variant="caption">{detail.limitations.join('\n')}</AppText>
+      {(detail.target_role.startsWith('Cover letter: ') ? ['pdf','docx'] as const : ['docx'] as const).map(format => <View key={format}>{action(`${c.file} ${format.toUpperCase()}`, async () => {
         const path = await cv.export(id, detail.version_id, format);
         if (a.active()) await savePrivateFile({ path, format }, c.unavailable, a.active);
       })}</View>)}

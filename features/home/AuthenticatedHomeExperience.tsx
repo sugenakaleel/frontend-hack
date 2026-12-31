@@ -18,7 +18,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StudentProfilePane } from '@/app/(app)/profile';
 import { WorkspaceTab } from '@/components/ui/WorkspaceTab';
 import { forEducation } from './educationFit';
-import { applicationLinkFor, selectHomeOpportunityFeed } from '@/features/home/opportunityFeed';
+import { NafisProgrammes } from '@/features/home/OpportunityTools';
+import { applicationLinkFor, selectHomeOpportunityFeed, diverseExplore, exploreKind, extraExploreFilters } from '@/features/home/opportunityFeed';
 import { LearningTabExperience } from '@/features/learning/LearningTabExperience';
 import { WorkspaceHeader, WorkspaceNavigation } from '@/features/home/WorkspaceNavigation';
 import {
@@ -64,6 +65,7 @@ type ExploreCategoryKey =
   | 'internship'
   | 'scholarship'
   | 'graduate'
+  | typeof extraExploreFilters[number][0]
   | 'competition'
   | 'job';
 
@@ -287,13 +289,12 @@ export function AuthenticatedHomeExperience(): React.JSX.Element {
     const sourceList: readonly VerifiedOpportunityItem[] =
       categoryFilter === 'saved'
         ? savedOpportunities.map((rec) => rec.opportunity)
-        : categoryFilter === 'specialist' ? research.items : recommendedOpportunities;
+        : categoryFilter === 'specialist' ? research.items : categoryFilter === 'all' ? diverseExplore(recommendedOpportunities) : recommendedOpportunities;
 
     if (!userUid || ownerUid !== userUid) return [];
     return sourceList.filter((item) => {
       if (categoryFilter !== 'all' && categoryFilter !== 'saved' && categoryFilter !== 'specialist') {
-        const cat = `${item.category || ''} ${item.record_type || ''}`.toLowerCase();
-        if (categoryFilter === 'competition' ? !/hackathon|mlh_event|competition/.test(cat) : !cat.includes(categoryFilter)) {
+        if (categoryFilter === 'nafis' || exploreKind(item) !== categoryFilter) {
           return false;
         }
       }
@@ -1117,6 +1118,7 @@ export function AuthenticatedHomeExperience(): React.JSX.Element {
                     </AppText>
                   )}
                 </View>
+                {categoryFilter === 'all' && <NafisProgrammes compact search={searchQuery} onSeeAll={()=>handleSelectExploreFilter('nafis')} />}
                 <ScrollView
                   horizontal
                   style={styles.filterScroll}
@@ -1133,6 +1135,7 @@ export function AuthenticatedHomeExperience(): React.JSX.Element {
                         key: 'saved',
                         label: `${t('home.filterSaved')} (${savedOpportunities.length})`,
                       },
+                      ...extraExploreFilters.map(([key,en,ar])=>({key,label:locale.isRTL?ar:en})),
                       { key: 'competition', label: t('home.competitionFilter') },
                       { key: 'internship', label: t('home.filterInternship') },
                       { key: 'scholarship', label: t('home.filterScholarship') },
@@ -1153,7 +1156,7 @@ export function AuthenticatedHomeExperience(): React.JSX.Element {
                 </ScrollView>
               </View>
             }
-            ListEmptyComponent={(categoryFilter === 'saved' ? loadingSaved && savedOpportunities.length === 0 : loadingRecommendations && recommendedOpportunities.length === 0) ? (
+            ListEmptyComponent={categoryFilter === 'nafis' ? <NafisProgrammes search={searchQuery} /> : (categoryFilter === 'saved' ? loadingSaved && savedOpportunities.length === 0 : loadingRecommendations && recommendedOpportunities.length === 0) ? (
                 <LoadingSkeleton rows={3} />
               ) : (categoryFilter === 'saved' ? savedError && savedOpportunities.length === 0 : recError && recommendedOpportunities.length === 0) ? (
                 <ErrorState
@@ -1281,7 +1284,7 @@ export function AuthenticatedHomeExperience(): React.JSX.Element {
                         styles.stepTitle,
                         { textAlign: locale.textAlignStart },
                       ]}>
-                      {n.display_title || n.title || 'Masari'}
+                      {n.display_title || n.title || 'TawteenPro'}
                     </AppText>
                     <AppText
                       variant="caption"

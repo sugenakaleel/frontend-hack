@@ -87,7 +87,7 @@ function classifyAuthError(
       code: 'user_disabled',
       messageKey: 'auth.userDisabledError',
       fallbackMessage:
-        'This account is disabled or not permitted to access Masari.',
+        'This account is disabled or not permitted to access TawteenPro.',
     };
   }
 
@@ -134,7 +134,7 @@ function classifyAuthError(
       code: 'validation_error',
       messageKey: 'auth.backendValidationError',
       fallbackMessage:
-        'Masari rejected the sign-in request format. Tap Continue with Google to retry.',
+        'TawteenPro rejected the sign-in request format. Tap Continue with Google to retry.',
     };
   }
 
@@ -143,7 +143,7 @@ function classifyAuthError(
       code: 'malformed_response',
       messageKey: 'auth.unexpectedServerError',
       fallbackMessage:
-        'Masari encountered an unexpected server response. Tap Continue with Google to retry.',
+        'TawteenPro encountered an unexpected server response. Tap Continue with Google to retry.',
     };
   }
 
@@ -152,7 +152,7 @@ function classifyAuthError(
       code: 'backend_unavailable',
       messageKey: 'auth.backendUnavailableError',
       fallbackMessage:
-        'Masari career service is temporarily unavailable. Tap Continue with Google to retry.',
+        'TawteenPro career service is temporarily unavailable. Tap Continue with Google to retry.',
     };
   }
 
@@ -161,7 +161,7 @@ function classifyAuthError(
       code: 'server_error',
       messageKey: 'auth.unexpectedServerError',
       fallbackMessage:
-        'Masari encountered an unexpected server error while starting your session. Tap Continue with Google to retry.',
+        'TawteenPro encountered an unexpected server error while starting your session. Tap Continue with Google to retry.',
     };
   }
 
@@ -495,7 +495,7 @@ export class MasariAuthController {
           code: 'configuration_missing',
           messageKey: 'auth.googleClientMismatchError',
           fallbackMessage:
-            'Google could not verify this version of Masari. Contact Masari support and mention sign-in error 10.',
+            'Google could not verify this version of TawteenPro. Contact TawteenPro support and mention sign-in error 10.',
         },
       });
       return;

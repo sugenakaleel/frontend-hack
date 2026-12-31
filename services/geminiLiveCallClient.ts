@@ -9,18 +9,18 @@ import type {
 
 const voiceMessages = {
   en: {
-    timeout: 'Voice connection timed out before Masari could respond. Tap Retry or complete your profile manually.',
-    connection: 'Masari voice connection encountered an error. Your saved progress is preserved.',
-    session: 'Unable to start a secure voice session with Masari.',
+    timeout: 'Voice connection timed out before TawteenPro could respond. Tap Retry or complete your profile manually.',
+    connection: 'TawteenPro voice connection encountered an error. Your saved progress is preserved.',
+    session: 'Unable to start a secure voice session with TawteenPro.',
     unavailable: 'Live voice audio module is unavailable in this build. You can complete your profile manually.',
     device: 'Could not initialize the device microphone and speaker.',
     permission: 'Allow microphone access to start a voice call, or complete your profile manually.',
     interrupted: 'Live voice connection was interrupted. Your saved answers are preserved—tap Retry or continue manually.',
   },
   ar: {
-    timeout: 'انتهت المهلة قبل أن يصل رد مساري. أعد المحاولة أو أكمل ملفك يدويًا.',
+    timeout: 'انتهت المهلة قبل أن يصل رد TawteenPro. أعد المحاولة أو أكمل ملفك يدويًا.',
     connection: 'حدث خلل في الاتصال الصوتي. ما حفظته من تقدم لم يتأثر.',
-    session: 'تعذّر بدء المكالمة مع مساري.',
+    session: 'تعذّر بدء المكالمة مع TawteenPro.',
     unavailable: 'المكالمة الصوتية غير متاحة في هذه النسخة. يمكنك إكمال ملفك يدويًا.',
     device: 'تعذّر تشغيل الميكروفون والسماعة في جهازك.',
     permission: 'يمكنك السماح باستخدام الميكروفون لبدء المكالمة أو إكمال ملفك يدويًا.',

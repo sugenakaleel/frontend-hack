@@ -78,6 +78,10 @@ export function WorkspaceNavigation({ onSelect, selectedTab }: {
             <AppText accessibilityRole="header" variant="subtitle" weight="700">{t('home.quickActions')}</AppText>
             <IconButton icon="close" accessibilityLabel={t('home.closeModal')} onPress={close} />
           </View>
+          <QuickActionCard icon="document-text-outline" tone="success"
+            title={locale.isRTL ? 'إنشاء سيرة ذاتية' : 'Create CV'}
+            description={locale.isRTL ? 'اختر التصميم وعدّل المحتوى ثم نزّل السيرة.' : 'Choose a layout, edit your details, and export a PDF.'}
+            onPress={() => { close(); router.push('/(app)/career-branding'); }} />
           <QuickActionCard
             icon="briefcase-outline"
             tone="violet"

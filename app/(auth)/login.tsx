@@ -65,7 +65,7 @@ export default function MasariLoginScreen(): React.JSX.Element {
           />
 
           <View style={styles.heroCluster}>
-            <MasariBrandArtwork accessibilityLabel="Masari mascot and logo" />
+            <MasariBrandArtwork accessibilityLabel="TawteenPro mascot and logo" />
 
             <View style={styles.badgeRow}>
               <StatusBadge

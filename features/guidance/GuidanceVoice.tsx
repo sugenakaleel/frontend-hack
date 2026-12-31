@@ -15,24 +15,24 @@ import { GuidanceVoiceSession, initialVoiceState } from './guidanceVoiceSession'
 
 const copy = {
   en: {
-    title: 'Voice guidance', permission: 'Checking microphone permission…', connecting: 'Connecting to Masari…',
-    listening: 'Listening · ask a career question', speaking: 'Masari is speaking', muted: 'Your microphone is muted',
+    title: 'Voice guidance', permission: 'Checking microphone permission…', connecting: 'Connecting to TawteenPro…',
+    listening: 'Listening · ask a career question', speaking: 'TawteenPro is speaking', muted: 'Your microphone is muted',
     denied: 'Microphone permission was denied. Allow access in device settings, then try again.',
-    unavailable: 'Live audio needs the Masari mobile app. You can continue in chat.',
+    unavailable: 'Live audio needs the TawteenPro mobile app. You can continue in chat.',
     error: 'Voice connection interrupted. Reconnect or return to chat.', paused: 'Microphone off · call paused',
     saving: 'Saving your conversation…', unsaved: 'Your last turns could not be saved. Check your connection and retry.',
     mute: 'Mute microphone', unmute: 'Unmute microphone', retry: 'Reconnect', exit: 'Return to chat', retrySave: 'Retry saving',
-    discard: 'Leave without saving', cancel: 'Stay here', you: 'You', agent: 'Masari', hint: 'Completed voice turns appear in this chat.',
+    discard: 'Leave without saving', cancel: 'Stay here', you: 'You', agent: 'TawteenPro', hint: 'Completed voice turns appear in this chat.',
   },
   ar: {
-    title: 'التوجيه الصوتي', permission: 'جارٍ التحقق من إذن الميكروفون…', connecting: 'جارٍ الاتصال بمساري…',
-    listening: 'أستمع إليك · اسأل عن مسارك المهني', speaking: 'مساري يتحدث', muted: 'الميكروفون مكتوم',
+    title: 'التوجيه الصوتي', permission: 'جارٍ التحقق من إذن الميكروفون…', connecting: 'جارٍ الاتصال بTawteenPro…',
+    listening: 'أستمع إليك · اسأل عن مسارك المهني', speaking: 'TawteenPro يتحدث', muted: 'الميكروفون مكتوم',
     denied: 'لم يُسمح باستخدام الميكروفون. اسمح بالوصول من إعدادات الجهاز ثم أعد المحاولة.',
-    unavailable: 'يتطلب الصوت المباشر تطبيق مساري على الهاتف. يمكنك المتابعة في المحادثة.',
+    unavailable: 'يتطلب الصوت المباشر تطبيق TawteenPro على الهاتف. يمكنك المتابعة في المحادثة.',
     error: 'انقطع الاتصال الصوتي. أعد الاتصال أو ارجع إلى المحادثة.', paused: 'الميكروفون مغلق · المكالمة متوقفة',
     saving: 'جارٍ حفظ المحادثة…', unsaved: 'تعذّر حفظ آخر جزء من المحادثة. تحقق من الاتصال ثم أعد المحاولة.',
     mute: 'كتم الميكروفون', unmute: 'تشغيل الميكروفون', retry: 'إعادة الاتصال', exit: 'العودة إلى المحادثة', retrySave: 'إعادة محاولة الحفظ',
-    discard: 'مغادرة دون حفظ', cancel: 'البقاء هنا', you: 'أنت', agent: 'مساري', hint: 'يظهر نص المكالمة في هذه المحادثة.',
+    discard: 'مغادرة دون حفظ', cancel: 'البقاء هنا', you: 'أنت', agent: 'TawteenPro', hint: 'يظهر نص المكالمة في هذه المحادثة.',
   },
 };
 

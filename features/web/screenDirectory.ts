@@ -8,7 +8,7 @@ export const tools = [
   ['roadmap','Career roadmap','خارطة المسار المهني','career','planner'],
   ['nafis','Nafis navigator','دليل نافس','career','directory'],
   ['applications','Applications','طلبات التقديم','career','directory'],
-  ['career-branding','CV & portfolio','السيرة ومعرض الأعمال','career','studio'],
+  ['career-branding','Create CV & portfolio','إنشاء سيرة ذاتية ومعرض أعمال','career','studio'],
   ['guidance','Career advisor','المستشار المهني','career','studio'],
   ['learning-journey','Weekly journey','الرحلة الأسبوعية','learning','planner'],
   ['learning-path','Learning paths','مسارات التعلّم','learning','planner'],

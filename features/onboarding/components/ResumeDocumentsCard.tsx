@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
+import { useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Switch, TextInput, View } from 'react-native';
@@ -20,6 +21,7 @@ export function ResumeDocumentsCard({ documents, attachedIds, onProfileSaved, on
 }): React.JSX.Element {
   const { t } = useTranslation('common');
   const locale = useAppLocale();
+  const router = useRouter();
   const [selected, setSelected] = useState<DocumentPicker.DocumentPickerAsset | null>(null);
   const [uploaded, setUploaded] = useState<UploadedCvSummary | null>(null);
   const [age, setAge] = useState('');
@@ -103,6 +105,7 @@ export function ResumeDocumentsCard({ documents, attachedIds, onProfileSaved, on
       <View style={styles.grow}><AppText variant="subtitle" weight="700" style={styles.label}>{t('profileEditor.resumesTitle')}</AppText>
         <AppText variant="caption" style={styles.hint}>{t('profileEditor.documentHelp')}</AppText></View>
     </View>
+    <SecondaryButton icon="document-text-outline" disabled={stage !== 'idle' || !!selected} label={locale.isRTL ? 'إنشاء سيرة ذاتية' : 'Create CV'} onPress={() => router.push('/(app)/career-branding')} />
     {documents.filter((doc) => attachedIds.includes(doc.document_id)).map((doc) => <View key={doc.document_id} style={[styles.document, row]}>
       <Ionicons name="document-attach-outline" size={20} color={masariColors.primary} />
       <View style={styles.grow}><AppText variant="bodySmall" weight="600" style={styles.label}>{doc.original_filename}</AppText>

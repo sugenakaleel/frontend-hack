@@ -1,4 +1,4 @@
-import { browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+import { signInAnonymously } from 'firebase/auth';
 
 import { initializeMasariFirebaseAuth } from '@/lib/firebaseAuth';
 import type { AppLanguage } from '@/types/i18n';
@@ -11,12 +11,7 @@ export async function signInWithPlatformGoogle(controller: MasariAuthController,
     return;
   }
   init.auth.languageCode = appLanguage;
-  const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: 'select_account' });
-  await controller.completeFirebaseSignIn(async () => {
-    const result = await signInWithPopup(init.auth, provider, browserPopupRedirectResolver);
-    return result.user;
-  });
+  await controller.completeFirebaseSignIn(async () => (await signInAnonymously(init.auth)).user);
 }
 
 export async function signOutNativeGoogleAccount(): Promise<void> {

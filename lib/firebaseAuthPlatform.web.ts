@@ -1,9 +1,9 @@
 import type { FirebaseApp } from 'firebase/app';
-import { inMemoryPersistence, initializeAuth } from 'firebase/auth';
+import { browserSessionPersistence, inMemoryPersistence, initializeAuth } from 'firebase/auth';
 
 export { isFirebaseBrowserConfigured as isPlatformAuthConfigured } from '@/config/env';
 
 export function initializePlatformAuth(app: FirebaseApp) {
-  // Do not fall back to getAuth(): its browser default persists the refresh token.
-  return initializeAuth(app, { persistence: inMemoryPersistence });
+  // Resume a guest on refresh without retaining a permanent login.
+  return initializeAuth(app, { persistence: [browserSessionPersistence, inMemoryPersistence] });
 }

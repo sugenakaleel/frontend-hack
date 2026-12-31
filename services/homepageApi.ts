@@ -191,9 +191,16 @@ export const homepageApi = {
       },
     );
     // Never turn a non-personalized or incompatible response into a generic feed.
-    return response.personalized === true
-      ? response
-      : { ...response, results: [], total: 0 };
+    if (!response.personalized) return { ...response, results: [], total: 0 };
+    if (limit !== 100 || response.total <= response.results.length) return response;
+    // A jobs-heavy first page can hide whole categories. Supplement it only with
+    // verified matches from the same personalized endpoint, never generic listings.
+    const present = new Set(response.results.map(item => item.category));
+    const missing = ['hackathon', 'scholarship', 'training_programme', 'research_programme'].filter(category => !present.has(category));
+    const extra = await Promise.allSettled(missing.map(category => apiClient.request<OpportunityRecommendationsResponse>('/api/v1/explore/feed', { method: 'GET', query: { limit: 4, category } })));
+    const rows = new Map(response.results.map(item => [item.id, item]));
+    for (const page of extra) if (page.status === 'fulfilled' && page.value.personalized === true) for (const item of page.value.results) rows.set(item.id, item);
+    return { ...response, results: Array.from(rows.values()) };
   },
 
   researchOpportunities(): Promise<ExploreResearchResponse> {

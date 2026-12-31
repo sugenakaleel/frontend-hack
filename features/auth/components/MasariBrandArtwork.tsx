@@ -16,7 +16,7 @@ export interface MasariBrandArtworkProps {
  */
 export function MasariBrandArtwork({
   compact = false,
-  accessibilityLabel = 'Masari logo',
+  accessibilityLabel = 'TawteenPro logo',
 }: MasariBrandArtworkProps): React.JSX.Element {
   const { width, height } = useWindowDimensions();
   const targetSize = computeLoginMascotSize({ width, height, compact });

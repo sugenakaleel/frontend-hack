@@ -9,10 +9,10 @@ import type { ExportFormat } from './cvClient';
 
 const mime = { pdf: 'application/pdf', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', txt: 'text/plain' };
 
-type Source = { format: ExportFormat; path: string } | { format: 'txt'; text: string } | { format: 'pdf'; base64: string };
+type Source = { format: ExportFormat; path: string } | { format: 'txt'; text: string } | { format: 'pdf'; base64: string; label: string };
 
 export async function savePrivateFile(source: Source, unavailable: string, active: () => boolean) {
-  const filename = `Masari-${source.format === 'txt' ? 'portfolio' : 'CV'}.${source.format}`;
+  const filename = 'base64' in source ? `${source.label}.pdf` : `TawteenPro-${source.format === 'txt' ? 'portfolio' : 'CV'}.${source.format}`;
   let url = '', headers: Record<string, string> = {};
   if ('path' in source) {
     // The export POST refreshes the app's token. Never put credentials in a download link.

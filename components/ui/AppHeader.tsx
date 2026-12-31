@@ -67,7 +67,7 @@ export function AppHeader({
           <View style={styles.brandBadge}>
             <Image
               source={AppIconSource}
-              accessibilityLabel="Masari"
+              accessibilityLabel="TawteenPro"
               resizeMode="contain"
               style={styles.brandIcon}
             />

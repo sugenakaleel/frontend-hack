@@ -64,7 +64,7 @@ export default function StartupLanguageSelectionScreen(): React.JSX.Element {
             <View style={[styles.brandBadge, masariShadows.card]}>
               <Image
                 source={MascotLogoSource}
-                accessibilityLabel="Masari"
+                accessibilityLabel="TawteenPro"
                 resizeMode="contain"
                 style={styles.brandIcon}
               />
@@ -72,7 +72,7 @@ export default function StartupLanguageSelectionScreen(): React.JSX.Element {
             <StatusBadge
               tone="primary"
               icon="sparkles-outline"
-              label={isArabicPreview ? 'مساري للطلبة والخريجين' : 'Masari · UAE Student Companion'}
+              label={isArabicPreview ? 'TawteenPro للطلبة والخريجين' : 'TawteenPro · UAE Student Companion'}
             />
           </View>
 
@@ -83,7 +83,7 @@ export default function StartupLanguageSelectionScreen(): React.JSX.Element {
               weight="700"
               accessibilityRole="header"
               style={styles.titleText}>
-              {isArabicPreview ? 'مرحباً بك في مساري' : 'Welcome to Masari'}
+              {isArabicPreview ? 'مرحباً بك في TawteenPro' : 'Welcome to TawteenPro'}
             </AppText>
             <AppText variant="body" style={styles.subtitleText}>
               {isArabicPreview
@@ -120,7 +120,7 @@ export default function StartupLanguageSelectionScreen(): React.JSX.Element {
                   English
                 </AppText>
                 <AppText variant="caption" style={styles.optionSub}>
-                  Use Masari in English
+                  Use TawteenPro in English
                 </AppText>
               </View>
               <View
@@ -155,7 +155,7 @@ export default function StartupLanguageSelectionScreen(): React.JSX.Element {
                   العربية
                 </AppText>
                 <AppText variant="caption" style={styles.optionSub}>
-                  استخدم مساري باللغة العربية
+                  استخدم TawteenPro باللغة العربية
                 </AppText>
               </View>
               <View

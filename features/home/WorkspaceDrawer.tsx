@@ -120,7 +120,7 @@ export function WorkspaceDrawer({
     }
   }, [drawerWidth, locale.isRTL, slideAnim, visible]);
 
-  const fullName: string = profile?.full_name || 'Masari';
+  const fullName: string = profile?.full_name || 'TawteenPro';
   const careerGoal =
     profile?.preferred_roles?.[0] || profile?.career_interests?.[0] || '';
   const initials =
@@ -198,14 +198,14 @@ export function WorkspaceDrawer({
                 <View style={styles.brandBadge}>
                   <Image
                     source={AppIconSource}
-                    accessibilityLabel="Masari"
+                    accessibilityLabel="TawteenPro"
                     resizeMode="contain"
                     style={styles.brandIcon}
                   />
                 </View>
                 <View>
                   <AppText variant="subtitle" weight="700" style={{ color: masariColors.primary }}>
-                    {locale.isRTL ? 'مساري' : 'Masari'}
+                    TawteenPro
                   </AppText>
                   <AppText variant="caption" muted>
                     {t('mustaqbali.dashboard.heroBadge')}
